@@ -52,6 +52,13 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 .iconBtn{padding:8px 10px;line-height:1}
 .iconBtn.on{border-color:#f43f5e;color:#f43f5e}
 .saveLink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:var(--a);color:#fff;text-decoration:none;font-weight:600}
+#licGate{width:92%;max-width:420px;height:auto;border:1px solid var(--bd);border-radius:18px;background:var(--card);padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.licRow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;border:1px solid var(--bd2);border-radius:12px;background:var(--ctrl);margin-top:8px}
+.licRow b{font-size:13px;word-break:break-all}
+.licRow small{font-size:11px;margin-top:2px}
+.licBadge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--sel);color:var(--a)}
+.licErr{color:#f43f5e;font-size:13px;min-height:18px;margin:6px 0}
+.licOk{color:#10b981;font-size:13px;min-height:18px;margin:6px 0}
 </style></head><body>
 <section id="home">
 <header><b id="appTitle">VOICEDUB STUDIO</b><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
@@ -116,6 +123,16 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 <div class="row" style="margin-top:14px"><button type="button" id="expCancel">Cancel</button><a id="expSave" class="main" style="display:none;padding:11px;border-radius:12px;text-decoration:none;background:var(--a);color:#fff;font-weight:600" download="AdminBros dubbed video.mp4">⬇ Open / Save Video</a></div>
 </dialog>
 
+<dialog id="licGate">
+<h3>🔑 License Key Required</h3>
+<small style="margin-bottom:10px">Paste a valid license key and your User ID to use VoiceDub Studio.</small>
+<label style="display:block">User ID<input id="licUserId" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. USER-001 or SokhaID"></label>
+<label style="display:block">License Key<textarea id="licKeyInput" rows="3" autocomplete="off" spellcheck="false" style="-webkit-text-security:none" placeholder="VD-USER001-XXXX-..."></textarea></label>
+<div id="licStatusMsg" class="licErr" role="status"></div>
+<button type="button" id="licActivateBtn" class="main wide">✓ Activate License</button>
+<div class="copyright" style="margin-top:14px">Copyright by : <span id="licAdminTrigger">YEOM BROS</span></div>
+</dialog>
+
 <dialog id="pd"><h3>Paste SRT</h3>
 <textarea id="ptext" rows="14" placeholder="1&#10;00:00:01,000 --> 00:00:03,000&#10;text"></textarea>
 <label class="sw"><span>This text is already translated<small>Turn on to go straight to Generate.</small></span><input id="pdone" type="checkbox" role="switch"></label>
@@ -131,12 +148,17 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 
 <div class="card" id="adminCard" hidden>
 <b>🔐 Admin Key Console (PIN 2026)</b>
-<small id="adminStatus">Admin only: generate user keys and manage admin access.</small>
-<label style="display:block;margin-top:8px">User Label / Name<input id="userLabel" type="text" placeholder="e.g. Sokha or Editor 1"></label>
+<small id="adminStatus">Admin only: create User ID + license key, or delete/revoke users.</small>
+<label style="display:block;margin-top:8px">User ID (Required to generate key)<input id="userIdInput" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. ID-101 or SOKHA_01"></label>
+<label style="display:block;margin-top:6px">User Label / Name<input id="userLabel" type="text" placeholder="e.g. Sokha or Editor 1"></label>
 <label style="display:block;margin-top:6px">Valid For (Days)<select id="userDays"><option value="7">7 Days</option><option value="30" selected>30 Days</option><option value="90">90 Days</option><option value="365">365 Days</option><option value="0">Lifetime</option></select></label>
-<button type="button" id="genUserKey" class="main wide">Generate Key for User</button>
+<button type="button" id="genUserKey" class="main wide">Generate Key for User ID</button>
 <div class="keyBox" id="generatedKeyBox" hidden></div>
 <div class="row"><button type="button" id="copyUserKey" hidden>📋 Copy Key</button><button type="button" id="lockAdmin">Lock Admin</button></div>
+<hr>
+<div><b>Saved User IDs &amp; Licenses</b> <span class="licBadge" id="savedUsersCount">0</span></div>
+<small>Deleting a user revokes their license and forces them to re-enter a key.</small>
+<div id="savedUsersList"></div>
 </div>
 
 <h4>AUDIO</h4>
@@ -168,8 +190,10 @@ window.addEventListener("error",e=>{
   if(m)m.textContent="App error: "+(e.message||"Script error");
 });
 window.addEventListener("unhandledrejection",e=>{
+  const msg=String(e.reason?.message||e.reason||"");
+  if(!msg || /ServiceWorker|AbortError|NotAllowedError/i.test(msg))return;
   const m=document.getElementById("msg");
-  if(m)m.textContent="Error: "+(e.reason?.message||e.reason||"Unknown error");
+  if(m)m.textContent="Error: "+msg;
 });
 
 const $=id=>document.getElementById(id);
@@ -287,6 +311,7 @@ function openFilePicker(inputEl, fallbackAccept){
 
 $("s1").onclick=e=>{
   if(e.target===$("vf"))return;
+  if(!enforceLicenseOrGate())return;
   openFilePicker($("vf"),"video/*");
 };
 $("s1").onkeydown=e=>{
@@ -297,6 +322,7 @@ $("s1").onkeydown=e=>{
 };
 $("s2").onclick=e=>{
   if(e.target===$("sf"))return;
+  if(!enforceLicenseOrGate())return;
   openFilePicker($("sf"),".srt,.vtt");
 };
 $("s2").onkeydown=e=>{
@@ -443,9 +469,243 @@ $("doneBgm").onclick=()=>{
   $("bgmBtn").classList.toggle("on",Boolean(bgmBuf));
 };
 
-// Admin-only key console unlocked by 5 clicks on YEOM BROS + PIN 2026
+// License registry + 5-click YEOM BROS Admin Console (PIN 2026)
 const ADMIN_PIN="2026";
+const LIC_DB_KEY="voicedub_licenses_v1";
+const LIC_SESSION_KEY="voicedub_active_session_v1";
+const LIC_REVOKED_KEY="voicedub_revoked_keys_v1";
+
 let adminClicks=0,adminTimer=null,lastGeneratedKey="",adminUnlocked=false;
+
+function loadLicDb(){
+  try{
+    const raw=store.get(LIC_DB_KEY,"[]");
+    const arr=JSON.parse(raw);
+    return Array.isArray(arr)?arr:[];
+  }catch{return []}
+}
+function saveLicDb(arr){
+  store.set(LIC_DB_KEY,JSON.stringify(arr));
+}
+function loadRevokedKeys(){
+  try{
+    const raw=store.get(LIC_REVOKED_KEY,"[]");
+    const arr=JSON.parse(raw);
+    return Array.isArray(arr)?arr:[];
+  }catch{return []}
+}
+function saveRevokedKeys(arr){
+  store.set(LIC_REVOKED_KEY,JSON.stringify([...new Set(arr)]));
+}
+function getActiveSession(){
+  try{
+    const raw=store.get(LIC_SESSION_KEY,"");
+    if(!raw)return null;
+    const obj=JSON.parse(raw);
+    return (obj&&obj.userId&&obj.key)?obj:null;
+  }catch{return null}
+}
+function setActiveSession(obj){
+  if(obj)store.set(LIC_SESSION_KEY,JSON.stringify(obj));
+  else store.set(LIC_SESSION_KEY,"");
+}
+
+function encodeLicPayload(obj){
+  const jsonStr=JSON.stringify(obj);
+  const bytes=new TextEncoder().encode(jsonStr);
+  let bin="";
+  for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeLicPayload(part){
+  if(!part)return null;
+  let b64=part.replace(/-/g,"+").replace(/_/g,"/");
+  while(b64.length%4)b64+="=";
+  const bin=atob(b64);
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const jsonStr=new TextDecoder().decode(bytes);
+  return JSON.parse(jsonStr);
+}
+
+function checksumCode(inputStr){
+  let h=2166136261;
+  for(let i=0;i<inputStr.length;i++){
+    h^=inputStr.charCodeAt(i);
+    h=Math.imul(h,16777619);
+  }
+  return (h>>>0).toString(36).toUpperCase().padStart(6,"0").slice(-6);
+}
+
+function normalizeUserId(rawId){
+  return String(rawId||"").trim().toUpperCase().replace(/[^A-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,24);
+}
+
+function makeUserKey(userId,label,days){
+  if(!adminUnlocked)throw new Error("Admin access required");
+  const cleanId=normalizeUserId(userId);
+  if(!cleanId)throw new Error("User ID is required");
+  const cleanLabel=String(label||cleanId).trim().slice(0,30)||cleanId;
+  let rand="";
+  if(window.crypto&&crypto.getRandomValues){
+    rand=Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>b.toString(36).toUpperCase().padStart(2,"0")).join("").slice(0,6);
+  }else{
+    rand=Math.random().toString(36).toUpperCase().slice(2,8).padEnd(6,"X");
+  }
+  const exp=Number(days)>0?(Date.now()+Number(days)*86400000):0;
+  const ts=Date.now();
+  const payloadObj={id:cleanId,u:cleanLabel,exp,ts,r:rand};
+  const payload=encodeLicPayload(payloadObj);
+  const sig=checksumCode(`${cleanId}|${exp}|${ts}|${rand}`);
+  return `VD-${cleanId}-${rand}-${payload}.${sig}`;
+}
+
+function validateLicenseEntry(userIdInput, keyInput){
+  const uid=normalizeUserId(userIdInput);
+  const key=String(keyInput||"").trim();
+  if(!uid)return {ok:false,reason:"Enter your User ID."};
+  if(!key)return {ok:false,reason:"Paste your license key."};
+
+  const revoked=loadRevokedKeys();
+  if(revoked.includes(key))return {ok:false,reason:"This license key was revoked by Admin. Contact Admin for a new key."};
+
+  const parts=key.split("-");
+  if(parts.length<4||parts[0]!=="VD")return {ok:false,reason:"Invalid license key format."};
+  const rest=parts.slice(3).join("-");
+  const dotIdx=rest.lastIndexOf(".");
+  if(dotIdx<0)return {ok:false,reason:"Malformed license key signature."};
+  const payloadPart=rest.slice(0,dotIdx);
+  const sigPart=rest.slice(dotIdx+1).toUpperCase();
+
+  let data=null;
+  try{data=decodeLicPayload(payloadPart)}catch{return {ok:false,reason:"Corrupted license key data."}}
+  if(!data||!data.id||!data.ts)return {ok:false,reason:"Invalid license payload."};
+
+  const expectedSig=checksumCode(`${data.id}|${data.exp||0}|${data.ts}|${data.r||""}`);
+  if(sigPart!==expectedSig)return {ok:false,reason:"License key signature mismatch."};
+
+  if(normalizeUserId(data.id)!==uid){
+    return {ok:false,reason:`This key belongs to User ID "${data.id}", not "${uid}".`};
+  }
+
+  if(Number(data.exp)>0&&Date.now()>Number(data.exp)){
+    return {ok:false,reason:"This license key has expired."};
+  }
+
+  // Check against Admin registry if present
+  const db=loadLicDb();
+  const rec=db.find(x=>normalizeUserId(x.userId)===uid);
+  if(rec){
+    if(rec.revoked||rec.key!==key){
+      return {ok:false,reason:"Your User ID license was removed or replaced by Admin. Re-login with a valid key."};
+    }
+  }
+
+  return {ok:true,userId:uid,label:data.u||uid,exp:Number(data.exp)||0,key};
+}
+
+function isCurrentUserAuthorized(){
+  const sess=getActiveSession();
+  if(!sess)return {ok:false,reason:"Paste your license key and User ID to unlock VoiceDub Studio."};
+  const check=validateLicenseEntry(sess.userId,sess.key);
+  if(!check.ok){
+    setActiveSession(null);
+    return check;
+  }
+  return check;
+}
+
+function showLicenseGate(reasonText){
+  const sess=getActiveSession();
+  if(sess&&sess.userId&&!$("licUserId").value)$("licUserId").value=sess.userId;
+  $("licStatusMsg").textContent=reasonText||"Paste your license key first before using the app.";
+  openDlg($("licGate"));
+}
+
+function enforceLicenseOrGate(reasonText){
+  const st=isCurrentUserAuthorized();
+  if(st.ok){
+    closeDlg($("licGate"));
+    return true;
+  }
+  showLicenseGate(reasonText||st.reason);
+  return false;
+}
+
+function renderSavedUsers(){
+  const db=loadLicDb();
+  const active=getActiveSession();
+  $("savedUsersCount").textContent=String(db.length);
+  if(!db.length){
+    $("savedUsersList").replaceChildren(Object.assign(document.createElement("small"),{
+      textContent:"No saved User IDs yet. Enter a User ID above and generate a key.",
+      style:"margin-top:8px"
+    }));
+    return;
+  }
+  $("savedUsersList").replaceChildren(...db.map(item=>{
+    const row=document.createElement("div");
+    row.className="licRow";
+
+    const info=document.createElement("div");
+    const isLoggedIn=Boolean(active&&normalizeUserId(active.userId)===normalizeUserId(item.userId)&&active.key===item.key);
+    const expLabel=item.exp>0?("Exp: "+new Date(item.exp).toLocaleDateString()):"Lifetime";
+    const titleEl=document.createElement("b");
+    titleEl.textContent=`ID: ${item.userId} (${item.label||item.userId})`;
+    const subEl=document.createElement("small");
+    subEl.textContent=`${expLabel} · ${isLoggedIn?"Active session":"Not logged in"} · Key: ${item.key.slice(0,18)}...`;
+    info.append(titleEl,subEl);
+
+    const delBtn=document.createElement("button");
+    delBtn.type="button";
+    delBtn.className="danger";
+    delBtn.style.padding="7px 11px";
+    delBtn.style.fontSize="12px";
+    delBtn.textContent="🗑 Remove";
+    delBtn.onclick=()=>{
+      if(!adminUnlocked)return alert("Admin only");
+      if(!confirm(`Remove User ID "${item.userId}"? They will be logged out and must enter a key again.`))return;
+      const nextDb=loadLicDb().filter(u=>u.userId!==item.userId);
+      saveLicDb(nextDb);
+      const rev=loadRevokedKeys();
+      if(item.key)rev.push(item.key);
+      saveRevokedKeys(rev);
+
+      const curSess=getActiveSession();
+      if(curSess&&(normalizeUserId(curSess.userId)===normalizeUserId(item.userId)||curSess.key===item.key)){
+        setActiveSession(null);
+      }
+
+      renderSavedUsers();
+      updateStorageInfo();
+      $("adminStatus").textContent=`Removed User ID "${item.userId}". User must log in with a key again.`;
+
+      if(!getActiveSession()){
+        closeDlg($("set"));
+        showLicenseGate(`User ID "${item.userId}" was removed by Admin. Enter a valid key again to use the app.`);
+      }
+    };
+
+    row.append(info,delBtn);
+    return row;
+  }));
+}
+
+$("licActivateBtn").onclick=()=>{
+  const uid=$("licUserId").value;
+  const key=$("licKeyInput").value;
+  const res=validateLicenseEntry(uid,key);
+  if(!res.ok){
+    $("licStatusMsg").textContent="❌ "+res.reason;
+    return;
+  }
+  setActiveSession({userId:res.userId,label:res.label,key:res.key,activatedAt:Date.now()});
+  $("licStatusMsg").textContent="";
+  $("licKeyInput").value="";
+  closeDlg($("licGate"));
+  say(`License active for User ID: ${res.userId}`);
+};
+
 function unlockAdminByYeomBros(){
   adminClicks++;
   clearTimeout(adminTimer);
@@ -456,6 +716,8 @@ function unlockAdminByYeomBros(){
     if(pin===ADMIN_PIN){
       adminUnlocked=true;
       $("adminCard").hidden=false;
+      renderSavedUsers();
+      closeDlg($("licGate"));
       openDlg($("set"));
     }else if(pin!==null){
       alert("Incorrect PIN");
@@ -463,33 +725,44 @@ function unlockAdminByYeomBros(){
   }
 }
 $("adminTrigger").onclick=unlockAdminByYeomBros;
-
-function makeUserKey(label,days){
-  if(!adminUnlocked)throw new Error("Admin access required");
-  const clean=(label||"USER").toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,12)||"USER";
-  let rand="";
-  if(window.crypto&&crypto.getRandomValues){
-    rand=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(36).toUpperCase().padStart(2,"0")).join("").slice(0,8);
-  }else{
-    rand=Math.random().toString(36).toUpperCase().slice(2,10).padEnd(8,"X");
-  }
-  const exp=Number(days)>0?(Date.now()+Number(days)*86400000):0;
-  const payload=btoa(unescape(encodeURIComponent(JSON.stringify({u:clean,exp,ts:Date.now()})))).replace(/=+$/,"");
-  return `VD-${clean}-${rand}-${payload}`;
-}
+$("licAdminTrigger").onclick=unlockAdminByYeomBros;
 
 $("genUserKey").onclick=()=>{
   if(!adminUnlocked)return alert("Admin only");
-  const label=$("userLabel").value.trim()||"User";
-  const days=Number($("userDays").value||30);
-  const key=makeUserKey(label,days);
-  lastGeneratedKey=key;
-  const expText=days>0?`Expires in ${days} day(s)`:"Lifetime";
-  $("generatedKeyBox").hidden=false;
-  $("generatedKeyBox").textContent=`User: ${label} (${expText})\nKey: ${key}`;
-  $("copyUserKey").hidden=false;
-  $("adminStatus").textContent=`Generated key for "${label}" (${expText}).`;
-  updateStorageInfo();
+  try{
+    const rawId=$("userIdInput").value;
+    const cleanId=normalizeUserId(rawId);
+    if(!cleanId){
+      $("adminStatus").textContent="❌ Please enter a User ID first before generating a key.";
+      $("userIdInput").focus();
+      return;
+    }
+    const label=$("userLabel").value.trim()||cleanId;
+    const days=Number($("userDays").value||30);
+    const key=makeUserKey(cleanId,label,days);
+    const exp=days>0?(Date.now()+days*86400000):0;
+
+    // Unrevoke if re-issuing for same ID
+    const rev=loadRevokedKeys().filter(k=>k!==key);
+    saveRevokedKeys(rev);
+
+    const db=loadLicDb().filter(u=>normalizeUserId(u.userId)!==cleanId);
+    db.unshift({userId:cleanId,label,exp,key,createdAt:Date.now()});
+    saveLicDb(db);
+
+    lastGeneratedKey=key;
+    const expText=days>0?`Expires in ${days} day(s)`:"Lifetime";
+    $("generatedKeyBox").hidden=false;
+    $("generatedKeyBox").textContent=`User ID: ${cleanId}
+Name: ${label} (${expText})
+Key: ${key}`;
+    $("copyUserKey").hidden=false;
+    $("adminStatus").textContent=`Generated & saved key for User ID "${cleanId}".`;
+    renderSavedUsers();
+    updateStorageInfo();
+  }catch(e){
+    $("adminStatus").textContent="❌ "+e.message;
+  }
 };
 
 $("copyUserKey").onclick=async()=>{
@@ -508,6 +781,10 @@ $("lockAdmin").onclick=()=>{
   $("generatedKeyBox").hidden=true;
   $("copyUserKey").hidden=true;
   $("adminCard").hidden=true;
+  if(!isCurrentUserAuthorized().ok){
+    closeDlg($("set"));
+    showLicenseGate("Paste your license key and User ID to continue.");
+  }
 };
 
 async function updateStorageInfo(){
@@ -670,7 +947,7 @@ $("puse").onclick=()=>{
   lines=p;showStart=false;$("ptext").value="";closeDlg($("pd"));render();say(p.length+" lines pasted. Next: tap "+($("pdone").checked?"Generate.":"Translate."));
 };
 function show(ed){$("home").hidden=ed;$("editor").hidden=!ed;$("bar").hidden=!ed;if(!ed)halt()}
-$("open").onclick=()=>{show(true);render()};$("back").onclick=()=>{if(!busy)show(false)};
+$("open").onclick=()=>{if(!enforceLicenseOrGate())return;show(true);render()};$("back").onclick=()=>{if(!busy)show(false)};
 $("reset").onclick=()=>location.reload();
 
 let keyAt=0;
@@ -745,6 +1022,7 @@ async function audio(){
   return ctx;
 }
 async function task(fn){
+  if(!enforceLicenseOrGate())return;
   if(busy)return;halt();busy=true;
   const els=[...document.querySelectorAll("#bar button,#more,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear,.quickMode,#blurBtn,#bgmBtn")];els.forEach(e=>e.disabled=true);
   try{await fn()}catch(err){say("Error: "+err.message)}
@@ -965,6 +1243,19 @@ function pickRecorderType(){
   return types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}})||"";
 }
 
+function autoDownloadBlob(url, filename){
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=filename;
+  a.rel="noopener";
+  a.style.display="none";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{
+    try{a.remove()}catch{}
+  },3000);
+}
+
 function triggerAutoSave(url, filename){
   const a=document.createElement("a");
   a.href=url;
@@ -972,7 +1263,7 @@ function triggerAutoSave(url, filename){
   a.rel="noopener";
   document.body.appendChild(a);
   a.click();
-  setTimeout(()=>a.remove(),1000);
+  setTimeout(()=>a.remove(),2000);
 }
 
 $("expCancel").onclick=()=>{
@@ -1137,14 +1428,12 @@ async function exportVideoFull(){
   $("expSave").textContent=`⬇ Open / Save ${filename} (${mb} MB)`;
   $("expSave").style.display="inline-block";
 
-  triggerAutoSave(url,filename);
+  $("expSave").onclick=null;
+  autoDownloadBlob(url,filename);
+  setTimeout(()=>autoDownloadBlob(url,filename),350);
 
-  const openBtn=document.createElement("a");
-  openBtn.href=url;
-  openBtn.download=filename;
-  openBtn.className="saveLink";
-  openBtn.textContent=`⬇ Open / Save ${filename} (${totalDur.toFixed(1)}s · ${mb} MB)`;
-  $("msg").replaceChildren(openBtn);
+  $("expInfo").textContent=`Auto-downloaded ${filename} (${totalDur.toFixed(1)}s · ${mb} MB)`;
+  say(`Downloaded ${filename} (${totalDur.toFixed(1)}s · ${mb} MB)`);
 }
 
 $("exp").onclick=()=>task(exportVideoFull).catch(e=>{
@@ -1153,5 +1442,11 @@ $("exp").onclick=()=>task(exportVideoFull).catch(e=>{
   say("Error: "+e.message);
 });
 v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>d.classList.toggle("on",lines[i]&&v.currentTime>=lines[i].start&&v.currentTime<lines[i].end))};
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+const isCapNative = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+if(!isCapNative && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+if(!isCurrentUserAuthorized().ok){
+  showLicenseGate("Paste your license key and User ID before using VoiceDub Studio.");
+}
 </script></body></html>
