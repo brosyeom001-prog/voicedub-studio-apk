@@ -33,19 +33,74 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Enable file upload and media permissions
+      - name: Add VoiceDub Studio native folder saver and permissions
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" \/>/' "$MANIFEST"
+          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" \/>\n <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" \/>/' "$MANIFEST"
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          if [ -n "$MAIN_ACT" ]; then
+            python3 - << 'PY'
+import glob
 
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+path = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)[0]
+src = open(path, "r", encoding="utf-8").read()
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: VoiceDub-Studio-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+imports = """ import android.content.ContentValues; import android.media.MediaScannerConnection; import android.net.Uri; import android.os.Build; import android.os.Environment; import android.provider.MediaStore; import android.util.Base64; import android.webkit.JavascriptInterface; import android.webkit.WebView; import java.io.File; import java.io.FileOutputStream; import java.io.OutputStream; """
+
+bridge_code = """ public class VoiceDubBridge { @JavascriptInterface public String saveVideo(String base64Data, String fileName, String mimeType) { try { byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT); String safeName = (fileName == null || fileName.trim().isEmpty()) ? ("AdminBros_dubbed_" + System.currentTimeMillis() + ".mp4") : fileName.replaceAll("[\\\\\\\\/:*?\\"<>|]", "_");
+                String mime = (mimeType == null || mimeType.isEmpty()) ? "video/mp4" : mimeType;
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/VoiceDub Studio");
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+                    Uri collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+                    Uri itemUri = getContentResolver().insert(collection, values);
+                    if (itemUri == null) {
+                        return "ERR:Could not create MediaStore entry";
+                    }
+                    try (OutputStream out = getContentResolver().openOutputStream(itemUri)) {
+                        if (out == null) return "ERR:Could not open output stream";
+                        out.write(bytes);
+                        out.flush();
+                    }
+                    values.clear();
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    getContentResolver().update(itemUri, values, null, null);
+                    return "Movies/VoiceDub Studio/" + safeName;
+                } else {
+                    File moviesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES);
+                    File appDir = new File(moviesDir, "VoiceDub Studio");
+                    if (!appDir.exists()) appDir.mkdirs();
+                    File outFile = new File(appDir, safeName);
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        fos.write(bytes);
+                        fos.flush();
+                    }
+                    MediaScannerConnection.scanFile(
+                            MainActivity.this,
+                            new String[]{outFile.getAbsolutePath()},
+                            new String[]{mime},
+                            null
+                    );
+                    return outFile.getAbsolutePath();
+                }
+            } catch (Exception e) {
+                return "ERR:" + e.getMessage();
+            }
+        }
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        WebView wv = getBridge().getWebView();
+        wv.getSettings().setAllowFileAccess(true);
+        wv.getSettings().setAllowContentAccess(true);
+        wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        wv.addJavascriptInterface(new VoiceDubBridge(), "VoiceDubNative");
+    }
+""" if "VoiceDubBridge" not in src: src = src.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\n" + imports, 1) src = src.replace("public class MainActivity extends BridgeActivity {}", "public class MainActivity extends BridgeActivity {\n" + bridge_code + "\n}", 1) open(path, "w", encoding="utf-8").write(src) print("Injected VoiceDubBridge into", path) PY fi - name: Build Debug APK run: | cd android chmod +x gradlew ./gradlew assembleDebug - name: Upload APK Artifact uses: actions/upload-artifact@v4 with: name: VoiceDub-Studio-APK path: android/app/build/outputs/apk/debug/app-debug.apk
