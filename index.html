@@ -59,6 +59,14 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 .licBadge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--sel);color:var(--a)}
 .licErr{color:#f43f5e;font-size:13px;min-height:18px;margin:6px 0}
 .licOk{color:#10b981;font-size:13px;min-height:18px;margin:6px 0}
+#preExpSheet{width:94%;max-width:440px;height:auto;border:1px solid var(--bd);border-radius:20px;background:var(--card);padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.preExpSub{color:var(--mut);font-size:13px;margin:4px 0 12px;line-height:1.4}
+.preExpBox{background:var(--ctrl);border:1px solid var(--bd2);border-radius:14px;padding:12px;margin-top:10px}
+.preExpRow{display:flex;gap:10px;align-items:center}
+.preExpRow b{display:block;font-size:14px}
+.preExpRow small{font-size:12px}
+.preExpFlags{margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}
+.preExpFlags span{display:flex;align-items:center;gap:8px}
 </style></head><body>
 <section id="home">
 <header><b id="appTitle">VOICEDUB STUDIO</b><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
@@ -114,6 +122,29 @@ html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91
 </div>
 <div class="copyright">Copyright by : <span id="adminTrigger">YEOM BROS</span></div>
 </footer>
+
+<dialog id="preExpSheet">
+<h3>Export video</h3>
+<p class="preExpSub" id="preExpSummary">0 of 0 lines have audio. The rest will keep the original soundtrack.</p>
+<label style="display:block">File name<input id="preExpName" type="text" autocomplete="off" spellcheck="false" placeholder="AdminBros dubbed video.mp4"></label>
+<div class="preExpBox">
+  <div class="preExpRow">
+    <span style="font-size:20px">🖼️</span>
+    <div style="flex:1">
+      <b>Save to Gallery</b>
+      <small>Movies/VoiceDub Studio — shows in your photo apps</small>
+    </div>
+  </div>
+</div>
+<div class="preExpFlags">
+  <span id="preExpMuteFlag">🔇 Original audio muted</span>
+  <span id="preExpSubFlag">💬 Subtitles &amp; blur boxes included</span>
+</div>
+<div class="row" style="margin-top:16px">
+  <button type="button" id="preExpCancel">Cancel</button>
+  <button type="button" id="preExpStart" class="main">🎬 Start export</button>
+</div>
+</dialog>
 
 <dialog id="expBox">
 <h3>🎬 Exporting Video</h3>
@@ -1243,7 +1274,57 @@ function pickRecorderType(){
   return types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}})||"";
 }
 
-function autoDownloadBlob(url, filename){
+async function saveToVoiceDubFolder(blob, url, filename){
+  // 1. Native Android APK bridge (auto-creates Downloads/VoiceDub Studio or Movies/VoiceDub Studio)
+  if(window.VoiceDubNative && typeof window.VoiceDubNative.saveVideo === "function"){
+    try{
+      $("expInfo").textContent=`Saving ${filename} to VoiceDub Studio folder...`;
+      const reader=new FileReader();
+      const dataUrl=await new Promise((res,rej)=>{
+        reader.onload=()=>res(reader.result);
+        reader.onerror=()=>rej(new Error("Failed to read video data"));
+        reader.readAsDataURL(blob);
+      });
+      const base64=String(dataUrl).split(",")[1]||"";
+      const savedPath=window.VoiceDubNative.saveVideo(base64, filename, blob.type||"video/mp4");
+      if(savedPath && !String(savedPath).startsWith("ERR:")){
+        return {ok:true, path:String(savedPath)};
+      }
+      if(String(savedPath).startsWith("ERR:")){
+        throw new Error(String(savedPath).slice(4));
+      }
+    }catch(e){
+      console.warn("Native save fallback:", e);
+    }
+  }
+
+  // 2. Capacitor Filesystem plugin fallback if available
+  try{
+    const CapFs=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+    if(CapFs && typeof CapFs.writeFile === "function"){
+      const reader=new FileReader();
+      const dataUrl=await new Promise((res,rej)=>{
+        reader.onload=()=>res(reader.result);
+        reader.onerror=()=>rej(new Error("Failed to read video data"));
+        reader.readAsDataURL(blob);
+      });
+      const base64=String(dataUrl).split(",")[1]||"";
+      try{
+        await CapFs.mkdir({path:"VoiceDub Studio",directory:"DOCUMENTS",recursive:true});
+      }catch{}
+      const res=await CapFs.writeFile({
+        path:`VoiceDub Studio/${filename}`,
+        data:base64,
+        directory:"DOCUMENTS",
+        recursive:true
+      });
+      return {ok:true, path:res.uri||`Documents/VoiceDub Studio/${filename}`};
+    }
+  }catch(e){
+    console.warn("Capacitor Filesystem fallback:", e);
+  }
+
+  // 3. Browser fallback: standard download trigger
   const a=document.createElement("a");
   a.href=url;
   a.download=filename;
@@ -1251,19 +1332,8 @@ function autoDownloadBlob(url, filename){
   a.style.display="none";
   document.body.appendChild(a);
   a.click();
-  setTimeout(()=>{
-    try{a.remove()}catch{}
-  },3000);
-}
-
-function triggerAutoSave(url, filename){
-  const a=document.createElement("a");
-  a.href=url;
-  a.download=filename;
-  a.rel="noopener";
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(()=>a.remove(),2000);
+  setTimeout(()=>{try{a.remove()}catch{}},3000);
+  return {ok:false, path:`Downloads/${filename}`};
 }
 
 $("expCancel").onclick=()=>{
@@ -1414,7 +1484,10 @@ async function exportVideoFull(){
   const outMime=rec.mimeType||"video/mp4";
   const ext=outMime.includes("mp4")?"mp4":"webm";
   const origBase=(file?.name||"video").replace(/\.[^.]+$/,"").trim()||"video";
-  const filename=`AdminBros dubbed ${origBase}.${ext}`;
+  const defaultName=`AdminBros dubbed ${origBase}.${ext}`;
+  let rawCustom=String($("preExpName")?.value||"").trim().replace(/[\\/:*?"<>|]/g,"_");
+  if(rawCustom && !/\.(mp4|webm)$/i.test(rawCustom))rawCustom+=`.${ext}`;
+  const filename=rawCustom||defaultName;
   const blob=new Blob(chunks,{type:outMime});
   const url=URL.createObjectURL(blob);
   const mb=(blob.size/1048576).toFixed(1);
@@ -1428,19 +1501,60 @@ async function exportVideoFull(){
   $("expSave").textContent=`⬇ Open / Save ${filename} (${mb} MB)`;
   $("expSave").style.display="inline-block";
 
-  $("expSave").onclick=null;
-  autoDownloadBlob(url,filename);
-  setTimeout(()=>autoDownloadBlob(url,filename),350);
-
-  $("expInfo").textContent=`Auto-downloaded ${filename} (${totalDur.toFixed(1)}s · ${mb} MB)`;
-  say(`Downloaded ${filename} (${totalDur.toFixed(1)}s · ${mb} MB)`);
+  const saved=await saveToVoiceDubFolder(blob,url,filename);
+  $("expSave").onclick=async ev=>{
+    if(window.VoiceDubNative && typeof window.VoiceDubNative.saveVideo === "function"){
+      ev.preventDefault();
+      const again=await saveToVoiceDubFolder(blob,url,filename);
+      $("expInfo").textContent=`Saved to ${again.path} (${mb} MB)`;
+    }
+  };
+  if(saved.ok){
+    $("expInfo").textContent=`Saved to ${saved.path} (${totalDur.toFixed(1)}s · ${mb} MB)`;
+    say(`Saved to ${saved.path}`);
+  }else{
+    $("expInfo").textContent=`Exported ${filename} (${totalDur.toFixed(1)}s · ${mb} MB) — Rebuild APK with native folder saver to auto-save into VoiceDub Studio/`;
+    say(`Exported ${filename} (${mb} MB)`);
+  }
 }
 
-$("exp").onclick=()=>task(exportVideoFull).catch(e=>{
-  exporting=false;
-  closeDlg($("expBox"));
-  say("Error: "+e.message);
-});
+function openPreExportSheet(){
+  if(!enforceLicenseOrGate())return;
+  if(!file||!v.src)return say("Pick a video first");
+  const totalLines=lines.length;
+  const voicedLines=lines.filter(l=>l.buf).length;
+  if(!voicedLines && !bgmBuf)return say("Tap Generate first");
+
+  if(totalLines>0){
+    $("preExpSummary").textContent=`${voicedLines} of ${totalLines} lines have audio. The rest will keep the original soundtrack.`;
+  }else{
+    $("preExpSummary").textContent=bgmBuf
+      ? "Background music track ready to mix with your video."
+      : `${voicedLines} voiced clip(s) ready to export.`;
+  }
+
+  const origBase=(file?.name||"video").replace(/\.[^.]+$/,"").trim()||"video";
+  $("preExpName").value=`AdminBros dubbed ${origBase}.mp4`;
+  $("preExpMuteFlag").textContent=$("autoMute").checked
+    ? "🔇 Original audio muted"
+    : "🔊 Original audio mixed";
+  $("preExpSubFlag").textContent=blurBoxes.length
+    ? `⁘ ${blurBoxes.length} blur box(es) burned in`
+    : "🎬 Video & dubbed audio track";
+
+  openDlg($("preExpSheet"));
+}
+
+$("exp").onclick=openPreExportSheet;
+$("preExpCancel").onclick=()=>closeDlg($("preExpSheet"));
+$("preExpStart").onclick=()=>{
+  closeDlg($("preExpSheet"));
+  task(exportVideoFull).catch(e=>{
+    exporting=false;
+    closeDlg($("expBox"));
+    say("Error: "+e.message);
+  });
+};
 v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>d.classList.toggle("on",lines[i]&&v.currentTime>=lines[i].start&&v.currentTime<lines[i].end))};
 const isCapNative = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
 if(!isCapNative && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
