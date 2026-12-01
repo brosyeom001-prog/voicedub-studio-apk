@@ -37,28 +37,27 @@ jobs:
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" \/>/' "$MANIFEST"
-          cat << 'EOF' > voice_dub_patch.py
-import glob
-
-matches = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
-if matches:
-    path = matches[0]
-    src = open(path, "r", encoding="utf-8").read()
-    imports = """
-import android.content.ContentValues;
-import android.media.MediaScannerConnection;
-import android.net.Uri;
-import android.os.Build;
-import android.os.Environment;
-import android.provider.MediaStore;
-import android.util.Base64;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebView;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
-"""
-    bridge_code = """
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          if [ -n "$MAIN_ACT" ]; then
+            node -e '
+const fs = require("fs");
+const p = process.argv[1];
+let src = fs.readFileSync(p, "utf8");
+const imports = [
+  "import android.content.ContentValues;",
+  "import android.media.MediaScannerConnection;",
+  "import android.net.Uri;",
+  "import android.os.Build;",
+  "import android.os.Environment;",
+  "import android.provider.MediaStore;",
+  "import android.util.Base64;",
+  "import android.webkit.JavascriptInterface;",
+  "import android.webkit.WebView;",
+  "import java.io.File;",
+  "import java.io.FileOutputStream;",
+  "import java.io.OutputStream;"
+].join("\n");
+const bridgeCode = `
     public class VoiceDubBridge {
         @JavascriptInterface
         public String saveVideo(String base64Data, String fileName, String mimeType) {
@@ -122,13 +121,14 @@ import java.io.OutputStream;
         wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
         wv.addJavascriptInterface(new VoiceDubBridge(), "VoiceDubNative");
     }
-"""
-    if "VoiceDubBridge" not in src:
-        src = src.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\n" + imports, 1)
-        src = src.replace("public class MainActivity extends BridgeActivity {}", "public class MainActivity extends BridgeActivity {\n" + bridge_code + "\n}", 1)
-        open(path, "w", encoding="utf-8").write(src)
-EOF
-          python3 voice_dub_patch.py
+`;
+if (!src.includes("VoiceDubBridge")) {
+  src = src.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\n" + imports);
+  src = src.replace("public class MainActivity extends BridgeActivity {}", "public class MainActivity extends BridgeActivity {" + bridgeCode + "\n}");
+  fs.writeFileSync(p, src, "utf8");
+}
+' "$MAIN_ACT"
+          fi
 
       - name: Build Debug APK
         run: |
