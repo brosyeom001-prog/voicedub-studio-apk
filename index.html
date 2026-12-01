@@ -1060,7 +1060,6 @@ async function task(fn){
   busy=false;els.forEach(e=>e.disabled=false);render();
 }
 async function extract(){
-  if(v.duration>420)throw new Error("Use a video under 7 minutes");
   say("Extracting audio from video...");
   let full;
   const aCtx=await audio();
@@ -1274,70 +1273,29 @@ function pickRecorderType(){
   return types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}})||"";
 }
 
-async function saveToVoiceDubFolder(blob, url, filename){
-  // 1. Native Android APK bridge (auto-creates Downloads/VoiceDub Studio or Movies/VoiceDub Studio)
-  if(window.VoiceDubNative && typeof window.VoiceDubNative.saveVideo === "function"){
-    try{
-      $("expInfo").textContent=`Saving ${filename} to VoiceDub Studio folder...`;
-      const reader=new FileReader();
-      const dataUrl=await new Promise((res,rej)=>{
-        reader.onload=()=>res(reader.result);
-        reader.onerror=()=>rej(new Error("Failed to read video data"));
-        reader.readAsDataURL(blob);
-      });
-      const base64=String(dataUrl).split(",")[1]||"";
-      const savedPath=window.VoiceDubNative.saveVideo(base64, filename, blob.type||"video/mp4");
-      if(savedPath && !String(savedPath).startsWith("ERR:")){
-        return {ok:true, path:String(savedPath)};
-      }
-      if(String(savedPath).startsWith("ERR:")){
-        throw new Error(String(savedPath).slice(4));
-      }
-    }catch(e){
-      console.warn("Native save fallback:", e);
-    }
-  }
+function blobChunkToBase64(blobPart){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(String(r.result||"").split(",")[1]||"");
+    r.onerror=()=>rej(new Error("Chunk read failed"));
+    r.readAsDataURL(blobPart);
+  });
+}
 
-  // 2. Capacitor Filesystem plugin fallback if available
-  try{
-    const CapFs=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
-    if(CapFs && typeof CapFs.writeFile === "function"){
-      const reader=new FileReader();
-      const dataUrl=await new Promise((res,rej)=>{
-        reader.onload=()=>res(reader.result);
-        reader.onerror=()=>rej(new Error("Failed to read video data"));
-        reader.readAsDataURL(blob);
-      });
-      const base64=String(dataUrl).split(",")[1]||"";
-      try{
-        await CapFs.mkdir({path:"VoiceDub Studio",directory:"DOCUMENTS",recursive:true});
-      }catch{}
-      const res=await CapFs.writeFile({
-        path:`VoiceDub Studio/${filename}`,
-        data:base64,
-        directory:"DOCUMENTS",
-        recursive:true
-      });
-      return {ok:true, path:res.uri||`Documents/VoiceDub Studio/${filename}`};
-    }
-  }catch(e){
-    console.warn("Capacitor Filesystem fallback:", e);
-  }
-
-  // 3. Browser fallback: standard download trigger
-  const a=document.createElement("a");
-  a.href=url;
-  a.download=filename;
-  a.rel="noopener";
-  a.style.display="none";
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(()=>{try{a.remove()}catch{}},3000);
-  return {ok:false, path:`Downloads/${filename}`};
+function hasChunkedNativeBridge(){
+  return Boolean(
+    window.VoiceDubNative &&
+    typeof window.VoiceDubNative.startSave === "function" &&
+    typeof window.VoiceDubNative.appendChunk === "function" &&
+    typeof window.VoiceDubNative.finishSave === "function"
+  );
 }
 
 $("expCancel").onclick=()=>{
   exporting=false;
+  if(window.VoiceDubNative && typeof window.VoiceDubNative.abortSave === "function"){
+    try{window.VoiceDubNative.abortSave()}catch{}
+  }
   halt();
   closeDlg($("expBox"));
   say("Export cancelled");
@@ -1414,19 +1372,61 @@ async function exportVideoFull(){
   draw();
 
   const stream=new MediaStream([...vStream.getVideoTracks(),...dest.stream.getAudioTracks()]);
-  const chunks=[];
   const mimeType=pickRecorderType();
   const rec=new MediaRecorder(stream,mimeType?{mimeType,videoBitsPerSecond:4e6}:{videoBitsPerSecond:4e6});
-  rec.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data)};
+
+  const outMime=rec.mimeType||mimeType||"video/mp4";
+  const ext=outMime.includes("mp4")?"mp4":"webm";
+  const origBase=(file?.name||"video").replace(/\.[^.]+$/,"").trim()||"video";
+  const defaultName=`AdminBros dubbed ${origBase}.${ext}`;
+  let rawCustom=String($("preExpName")?.value||"").trim().replace(/[\\/:*?"<>|]/g,"_");
+  if(rawCustom && !/\.(mp4|webm)$/i.test(rawCustom))rawCustom+=`.${ext}`;
+  const filename=rawCustom||defaultName;
+
+  // Stream chunks directly to disk via native Android bridge (unlimited file size, near-zero RAM)
+  const useChunked=hasChunkedNativeBridge();
+  let streamStarted=false;
+  let totalBytes=0;
+  let writeChain=Promise.resolve();
+  const fallbackChunks=[];
+
+  if(useChunked){
+    const startRes=window.VoiceDubNative.startSave(filename, outMime);
+    if(String(startRes).startsWith("ERR:")){
+      throw new Error(String(startRes).slice(4));
+    }
+    streamStarted=true;
+  }
+
+  rec.ondataavailable=e=>{
+    if(!e.data||e.data.size<=0)return;
+    totalBytes+=e.data.size;
+    if(streamStarted){
+      const part=e.data;
+      writeChain=writeChain.then(async()=>{
+        if(!exporting && !streamStarted)return;
+        const b64Part=await blobChunkToBase64(part);
+        if(b64Part){
+          const wRes=window.VoiceDubNative.appendChunk(b64Part);
+          if(String(wRes).startsWith("ERR:")){
+            throw new Error(String(wRes).slice(4));
+          }
+        }
+      });
+    }else{
+      fallbackChunks.push(e.data);
+    }
+  };
 
   const timer=setInterval(()=>{
     if(!exporting)return;
     const cur=v.currentTime||0;
     const pct=Math.min(99,Math.round((cur/totalDur)*100));
+    const mbNow=(totalBytes/1048576).toFixed(1);
     $("expPct").textContent=pct+"%";
     $("expBar").value=pct;
-    $("expInfo").textContent=`Exporting video... ${pct}% (${cur.toFixed(1)}s / ${totalDur.toFixed(1)}s)`;
-  },200);
+    $("expInfo").textContent=`Streaming to VoiceDub Studio... ${pct}% (${cur.toFixed(1)}s / ${totalDur.toFixed(1)}s · ${mbNow} MB)`;
+  },250);
 
   await new Promise((resolve,reject)=>{
     let settled=false;
@@ -1440,6 +1440,7 @@ async function exportVideoFull(){
       try{audioSrc.stop()}catch{}
       if(!exporting){
         stream.getTracks().forEach(t=>t.stop());
+        if(streamStarted){try{window.VoiceDubNative.abortSave()}catch{};streamStarted=false}
         return reject(new Error("Export cancelled"));
       }
       setTimeout(()=>{
@@ -1454,7 +1455,7 @@ async function exportVideoFull(){
           stream.getTracks().forEach(t=>t.stop());
           resolve();
         }
-      },500);
+      },400);
     };
 
     v.onended=finish;
@@ -1464,7 +1465,8 @@ async function exportVideoFull(){
       }
     };
 
-    rec.start();
+    // Timeslice 1000ms flushes chunks every second so RAM stays tiny even for multi-GB videos
+    rec.start(1000);
     audioSrc.start(a.currentTime);
     v.play().catch(err=>{
       exporting=false;
@@ -1476,46 +1478,46 @@ async function exportVideoFull(){
   exporting=false;
   v.muted=false;
 
-  if(!chunks.length){
+  const mb=(totalBytes/1048576).toFixed(1);
+
+  if(streamStarted){
+    $("expInfo").textContent=`Finalizing ${filename} (${mb} MB)...`;
+    await writeChain;
+    const savedPath=String(window.VoiceDubNative.finishSave()||"");
+    streamStarted=false;
+    if(savedPath.startsWith("ERR:")){
+      closeDlg($("expBox"));
+      throw new Error(savedPath.slice(4));
+    }
+    $("expPct").textContent="100%";
+    $("expBar").value=100;
+    $("expCancel").textContent="Close";
+    $("expSave").style.display="none";
+    $("expInfo").textContent=`Saved to ${savedPath} (${totalDur.toFixed(1)}s · ${mb} MB)`;
+    say(`Saved to ${savedPath} (${mb} MB)`);
+    return;
+  }
+
+  // Fallback for desktop/mobile browser when native chunked bridge is not present
+  if(!fallbackChunks.length){
     closeDlg($("expBox"));
     throw new Error("No video data recorded");
   }
-
-  const outMime=rec.mimeType||"video/mp4";
-  const ext=outMime.includes("mp4")?"mp4":"webm";
-  const origBase=(file?.name||"video").replace(/\.[^.]+$/,"").trim()||"video";
-  const defaultName=`AdminBros dubbed ${origBase}.${ext}`;
-  let rawCustom=String($("preExpName")?.value||"").trim().replace(/[\\/:*?"<>|]/g,"_");
-  if(rawCustom && !/\.(mp4|webm)$/i.test(rawCustom))rawCustom+=`.${ext}`;
-  const filename=rawCustom||defaultName;
-  const blob=new Blob(chunks,{type:outMime});
+  const blob=new Blob(fallbackChunks,{type:outMime});
   const url=URL.createObjectURL(blob);
-  const mb=(blob.size/1048576).toFixed(1);
-
   $("expPct").textContent="100%";
   $("expBar").value=100;
-  $("expInfo").textContent=`Done! Full duration: ${totalDur.toFixed(1)}s · Size: ${mb} MB`;
   $("expCancel").textContent="Close";
   $("expSave").href=url;
   $("expSave").download=filename;
-  $("expSave").textContent=`⬇ Open / Save ${filename} (${mb} MB)`;
+  $("expSave").textContent=`⬇ Download ${filename} (${mb} MB)`;
   $("expSave").style.display="inline-block";
-
-  const saved=await saveToVoiceDubFolder(blob,url,filename);
-  $("expSave").onclick=async ev=>{
-    if(window.VoiceDubNative && typeof window.VoiceDubNative.saveVideo === "function"){
-      ev.preventDefault();
-      const again=await saveToVoiceDubFolder(blob,url,filename);
-      $("expInfo").textContent=`Saved to ${again.path} (${mb} MB)`;
-    }
-  };
-  if(saved.ok){
-    $("expInfo").textContent=`Saved to ${saved.path} (${totalDur.toFixed(1)}s · ${mb} MB)`;
-    say(`Saved to ${saved.path}`);
-  }else{
-    $("expInfo").textContent=`Exported ${filename} (${totalDur.toFixed(1)}s · ${mb} MB) — Rebuild APK with native folder saver to auto-save into VoiceDub Studio/`;
-    say(`Exported ${filename} (${mb} MB)`);
-  }
+  const aDl=document.createElement("a");
+  aDl.href=url;aDl.download=filename;aDl.style.display="none";
+  document.body.appendChild(aDl);aDl.click();
+  setTimeout(()=>{try{aDl.remove()}catch{}},3000);
+  $("expInfo").textContent=`Exported ${filename} (${totalDur.toFixed(1)}s · ${mb} MB)`;
+  say(`Exported ${filename} (${mb} MB)`);
 }
 
 function openPreExportSheet(){
