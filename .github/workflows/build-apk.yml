@@ -1,0 +1,74 @@
+name: Build VoiceDub Studio APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Prepare www folder & build Android project
+        run: |
+          mkdir -p www
+          cp index.html sw.js manifest.json www/
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Enable file upload, media & download permissions
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" \/>\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" \/>/' "$MANIFEST"
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          if [ -n "$MAIN_ACT" ]; then
+            python3 -c '
+p = "'"$MAIN_ACT"'"
+s = open(p).read()
+inject = """
+import android.webkit.WebView;
+"""
+if "setAllowFileAccess" not in s:
+    s = s.replace("import com.getcapacitor.BridgeActivity;", "import com.getcapacitor.BridgeActivity;\n" + inject)
+    hook = """
+    @Override
+    public void onStart() {
+        super.onStart();
+        WebView wv = getBridge().getWebView();
+        wv.getSettings().setAllowFileAccess(true);
+        wv.getSettings().setAllowContentAccess(true);
+        wv.getSettings().setMediaPlaybackRequiresUserGesture(false);
+    }
+"""
+    s = s.replace("public class MainActivity extends BridgeActivity {}", "public class MainActivity extends BridgeActivity {" + hook + "}")
+    open(p, "w").write(s)
+'
+          fi
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoiceDub-Studio-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
