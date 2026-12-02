@@ -49,8 +49,9 @@ jobs:
           MAIN_JAVA=$(find android/app/src -name "MainActivity.java" | head -n 1)
           if [ -n "$MAIN_JAVA" ]; then
             PKG_DIR=$(dirname "$MAIN_JAVA")
-            cat <<'EOF' > "$PKG_DIR/GallerySaver.java"
-          package com.yeombros.voicedub;
+            PKG_NAME=$(grep -m1 '^package ' "$MAIN_JAVA" | sed 's/package //;s/;//')
+            cat <<EOF > "$PKG_DIR/GallerySaver.java"
+          package $PKG_NAME;
 
           import android.content.ContentResolver;
           import android.content.ContentValues;
@@ -136,20 +137,21 @@ jobs:
               }
           }
           EOF
+
             python3 - <<'PY'
           from pathlib import Path
-          p = Path("android/app/src")
-          for f in p.rglob("MainActivity.java"):
+          for f in Path("android/app/src").rglob("MainActivity.java"):
               txt = f.read_text(encoding="utf-8")
               if "AndroidSave" not in txt:
-                  if "getBridge().getWebView()" in txt:
+                  if "onCreate(" not in txt:
                       txt = txt.replace(
-                          "getBridge().getWebView()",
-                          "getBridge().getWebView()"
+                          "public class MainActivity extends BridgeActivity {}",
+                          "public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        this.bridge.getWebView().getSettings().setJavaScriptEnabled(true);\n        this.bridge.getWebView().addJavascriptInterface(new GallerySaver(this), \"AndroidSave\");\n    }\n}"
                       )
+                  else:
                       txt = txt.replace(
                           "super.onCreate(savedInstanceState);",
-                          "super.onCreate(savedInstanceState);\n        getBridge().getWebView().getSettings().setJavaScriptEnabled(true);\n        getBridge().getWebView().addJavascriptInterface(new GallerySaver(this), \"AndroidSave\");"
+                          "super.onCreate(savedInstanceState);\n        this.bridge.getWebView().getSettings().setJavaScriptEnabled(true);\n        this.bridge.getWebView().addJavascriptInterface(new GallerySaver(this), \"AndroidSave\");"
                       )
                   f.write_text(txt, encoding="utf-8")
           PY
