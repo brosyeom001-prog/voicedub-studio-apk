@@ -61,7 +61,7 @@ dialog{background:var(--bg);color:inherit;border:0;width:100%;height:100%;max-wi
 <hr><label class="sw"><span>Keep original sound<small id="xos"></small></span><input id="xorig" type="checkbox" role="switch"></label>
 <hr><label class="sw"><span>Background music<small id="xms"></small></span><input id="xmusic" type="checkbox" role="switch"></label>
 <hr><label class="sw"><span>Blur boxes<small id="xbs"></small></span><input id="xblur" type="checkbox" role="switch"></label></div>
-<div class="row"><button type="button" id="xcancel">Cancel</button><button type="button" id="xgo" class="main">Start export</button></div></form></dialog>
+<div class="row"><button type="button" id="xcancel">Cancel</button><button type="button" id="xgo" class="main">Export to Gallery</button></div></form></dialog>
 <dialog id="pd"><h3>Paste SRT</h3>
 <textarea id="ptext" rows="14" placeholder="1&#10;00:00:01,000 --> 00:00:03,000&#10;text"></textarea>
 <label class="sw"><span>This text is already translated<small>Turn on to go straight to Generate.</small></span><input id="pdone" type="checkbox" role="switch"></label>
@@ -336,16 +336,17 @@ async function extract(){
   n.buffer=full;n.connect(off.destination);n.start();
   sound=wav((await off.startRendering()).getChannelData(0),16000);
 }
-const hasAndroidSave=()=>typeof window.AndroidSave!=="undefined"&&typeof window.AndroidSave.start==="function"&&typeof window.AndroidSave.chunk==="function"&&typeof window.AndroidSave.finish==="function";
-async function saveAndroid(blob,name){
-  window.AndroidSave.start(name,blob.type.split(";")[0]||"video/mp4");
+const hasAndroidGallery=()=>typeof window.AndroidSave!=="undefined"&&typeof window.AndroidSave.start==="function"&&typeof window.AndroidSave.chunk==="function"&&typeof window.AndroidSave.finish==="function";
+async function saveToGallery(blob,name){
+  const mime=(blob.type||"video/mp4").split(";")[0];
+  window.AndroidSave.start(name,mime);
   for(let i=0;i<blob.size;i+=524286){
     const u=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(blob.slice(i,i+524286))});
     window.AndroidSave.chunk(u.substring(u.indexOf("base64,")+7));
   }
-  window.AndroidSave.finish();
+  return window.AndroidSave.finish();
 }
-function triggerDownload(blob,name){
+function triggerBrowserDownload(blob,name){
   if(lastExportUrl){try{URL.revokeObjectURL(lastExportUrl)}catch{}}
   const url=URL.createObjectURL(blob);
   lastExportUrl=url;
@@ -353,17 +354,17 @@ function triggerDownload(blob,name){
     const a=document.createElement("a");
     a.href=url;a.download=name;a.rel="noopener";a.style.display="none";
     document.body.appendChild(a);
-    a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window}));
+    a.click();
     a.remove();
   }catch{}
   return url;
 }
 async function download(data,type,name){
   const blob=new Blob([data],{type});
-  if(hasAndroidSave()){
-    try{await saveAndroid(blob,name);say("Saved "+name);return}catch{}
+  if(hasAndroidGallery()){
+    try{await saveToGallery(blob,name);say("Saved "+name);return}catch{}
   }
-  triggerDownload(blob,name);
+  triggerBrowserDownload(blob,name);
   say("Downloaded "+name);
 }
 const srt=()=>lines.map((l,i)=>`${i+1}\n${stamp(l.start)} --> ${stamp(l.end)}\n${l.out||l.src}\n`).join("\n");
@@ -416,21 +417,33 @@ function halt(){
   v.pause();if(!session)return;const s=session;session=null;
   if(s.pctTimer)clearInterval(s.pctTimer);
   $("prog").hidden=true;
+  if(s.vid){try{s.vid.pause();s.vid.onended=null;s.vid.removeAttribute("src");s.vid.load()}catch{}}
   s.nodes.forEach(n=>{try{n.stop()}catch{}});cancelAnimationFrame(s.raf);
   try{s.rec?.state==="recording"&&s.rec.stop()}catch{}
   s.out.disconnect();v.onended=null;v.muted=muteOrig;s.done?.();
 }
 async function run(record,opt={}){
   if(!lines.some(l=>l.buf))return say("Tap Generate first");
-  halt();const a=audio(),out=a.createGain(),s=session={nodes:[],out,raf:0,rec:null,pctTimer:0};
+  halt();const a=audio(),out=a.createGain(),s=session={nodes:[],out,raf:0,rec:null,pctTimer:0,vid:null};
   let rec=null,chunks=[],canvas;
-  v.muted=true;v.currentTime=0;
-  if(v.readyState<2)await new Promise(r=>v.addEventListener("canplay",r,{once:true}));
+  const srcVid=record?document.createElement("video"):v;
+  if(record){
+    v.pause();
+    srcVid.src=v.currentSrc||v.src;
+    srcVid.muted=true;
+    srcVid.playsInline=true;
+    srcVid.preload="auto";
+    s.vid=srcVid;
+  }else{
+    v.muted=true;
+  }
+  srcVid.currentTime=0;
+  if(srcVid.readyState<2)await new Promise(r=>srcVid.addEventListener("canplay",r,{once:true}));
   await new Promise(f=>setTimeout(f,150));
   if(session!==s)return;
   if(record){
-    canvas=document.createElement("canvas");const k=opt.scale||1;canvas.width=Math.max(2,Math.round((v.videoWidth||1280)*k/2)*2);canvas.height=Math.max(2,Math.round((v.videoHeight||720)*k/2)*2);
-    const g=canvas.getContext("2d"),sc=canvas.width/($("ov").getBoundingClientRect().width||canvas.width),draw=()=>{if(session!==s)return;g.drawImage(v,0,0,canvas.width,canvas.height);if(boxes.length&&opt.blur!==false)paintBlur(g,v,canvas.width,canvas.height,blurPx()*sc);s.raf=requestAnimationFrame(draw)};draw();
+    canvas=document.createElement("canvas");const k=opt.scale||1;canvas.width=Math.max(2,Math.round((srcVid.videoWidth||v.videoWidth||1280)*k/2)*2);canvas.height=Math.max(2,Math.round((srcVid.videoHeight||v.videoHeight||720)*k/2)*2);
+    const g=canvas.getContext("2d"),sc=canvas.width/($("ov").getBoundingClientRect().width||canvas.width),draw=()=>{if(session!==s)return;g.drawImage(srcVid,0,0,canvas.width,canvas.height);if(boxes.length&&opt.blur!==false)paintBlur(g,srcVid,canvas.width,canvas.height,blurPx()*sc);s.raf=requestAnimationFrame(draw)};draw();
     const dest=a.createMediaStreamDestination();out.connect(dest);
     const vStream=canvas.captureStream(30);
     const tracks=[...vStream.getVideoTracks(),...dest.stream.getAudioTracks()];
@@ -444,12 +457,13 @@ async function run(record,opt={}){
     $("prog").hidden=false;$("halt").disabled=true;$("pbar").max=100;$("pbar").value=0;$("pnum").textContent="0%";
     s.pctTimer=setInterval(()=>{
       if(session!==s)return;
-      const dur=v.duration||1,pct=Math.min(99,Math.max(0,Math.round((v.currentTime/dur)*100)));
+      const dur=srcVid.duration||v.duration||1,pct=Math.min(99,Math.max(0,Math.round((srcVid.currentTime/dur)*100)));
       $("pbar").value=pct;$("pnum").textContent=pct+"%";
-      say(`Exporting video... ${pct}% (keep screen open)`);
+      say(`Exporting to Gallery... ${pct}%`);
     },250);
+  }else{
+    out.connect(a.destination);
   }
-  out.connect(a.destination);
   if(record&&!muteOrig){
     try{const orig=await a.decodeAudioData(await file.arrayBuffer()),n=a.createBufferSource(),g=a.createGain();
       n.buffer=orig;g.gain.value=Number($("bg").value);n.connect(g).connect(out);s.nodes.push(n)}catch{}
@@ -457,33 +471,37 @@ async function run(record,opt={}){
   const hasMusic=Boolean(music&&(record?opt.music!==false:true));
   if(hasMusic){try{const mb=await a.decodeAudioData(await music.arrayBuffer()),mn=a.createBufferSource(),mg=a.createGain();
     mn.buffer=mb;mn.loop=true;mg.gain.value=mvol();mn.connect(mg).connect(out);s.nodes.push(mn)}catch{say("Cannot read the music file; continuing without it")}}
-  await v.play();if(session!==s)return;rec?.start(1000);
+  await srcVid.play();if(session!==s)return;rec?.start(1000);
   const t0=a.currentTime;s.nodes.forEach(n=>{try{n.start(t0)}catch{}});
-  lines.forEach((l,i)=>{if(!l.buf)return;const n=a.createBufferSource(),next=lines[i+1]?.start??(v.duration||l.end+2);
+  lines.forEach((l,i)=>{if(!l.buf)return;const n=a.createBufferSource(),next=lines[i+1]?.start??(srcVid.duration||v.duration||l.end+2);
     n.buffer=l.buf;n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
     n.connect(out);n.start(t0+l.start);s.nodes.push(n)});
-  await new Promise(done=>{s.done=done;v.onended=()=>{if(session===s){clearInterval(s.pctTimer);s.pctTimer=0;$("pbar").value=100;$("pnum").textContent="100%";say("Exporting video... 100%");halt()}};if(!rec)say(`Previewing new voice${hasMusic?" + background music":""} (no original audio)`)});
+  await new Promise(done=>{s.done=done;srcVid.onended=()=>{if(session===s){clearInterval(s.pctTimer);s.pctTimer=0;$("pbar").value=100;$("pnum").textContent="100%";say("Exporting... 100%");halt()}};if(!rec)say(`Previewing new voice${hasMusic?" + background music":""} (no original audio)`)});
   if(!rec)return;
   if(rec.state!=="inactive"){
     try{rec.requestData()}catch{}
     await new Promise(f=>{rec.onstop=f;rec.stop()});
   }
   $("prog").hidden=true;
-  if(!chunks.length)return say("Export produced no video data on this WebView/browser.");
-  const mime=rec.mimeType||chunks[0].type||"video/webm",ext=mime.includes("mp4")?"mp4":"webm",blob=new Blob(chunks,{type:mime});
-  const fname="dubbed."+ext;
-  if(hasAndroidSave()){
+  if(!chunks.length)return say("Could not create video data on this device.");
+  const mime=rec.mimeType||chunks[0].type||"video/mp4",ext=mime.includes("mp4")?"mp4":"webm",blob=new Blob(chunks,{type:mime});
+  const base=(file?.name||"dubbed").replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9_-]+/g,"_");
+  const fname=`${base}_dubbed_${Date.now()}.${ext}`;
+  if(hasAndroidGallery()){
     try{
-      await saveAndroid(blob,fname);
-      say(`Saved ${fname} (${(blob.size/1048576).toFixed(1)} MB)`);
+      say("Saving to Gallery...");
+      await saveToGallery(blob,fname);
+      say(`✅ Saved to Gallery (Movies/VoiceDub Studio/${fname}) · ${(blob.size/1048576).toFixed(1)} MB`);
       return;
-    }catch{}
+    }catch(e){
+      say("Gallery save error ("+e.message+"), downloading in browser...");
+    }
   }
-  const url=triggerDownload(blob,fname);
+  const url=triggerBrowserDownload(blob,fname);
   const link=document.createElement("a");
   link.href=url;link.download=fname;link.target="_blank";link.rel="noopener";link.className="dlbtn";
-  link.textContent=`⬇ Save ${fname} (${(blob.size/1048576).toFixed(1)} MB)`;
-  $("msg").replaceChildren(document.createTextNode("Export ready: "),link);
+  link.textContent=`⬇ Download ${fname} (${(blob.size/1048576).toFixed(1)} MB)`;
+  $("msg").replaceChildren(document.createTextNode("Video ready! "),document.createElement("br"),link);
 }
 $("play").onclick=()=>run(false).catch(e=>say("Error: "+e.message));
 const XQ={high:{h:0,bps:8e6,t:"Original size"},med:{h:720,bps:4e6,t:"Up to 720p"},low:{h:480,bps:2e6,t:"Up to 480p"}};
