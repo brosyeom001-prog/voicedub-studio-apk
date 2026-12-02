@@ -337,23 +337,26 @@ async function extract(){
   sound=wav((await off.startRendering()).getChannelData(0),16000);
 }
 let dirH=null,nativeFolder="";
-const hasNative=()=>typeof window.AndroidSave!=="undefined"&&typeof AndroidSave.chooseFolder==="function";
-const canPick=()=>hasNative()||typeof window.showDirectoryPicker==="function";
+const hasNative=()=>typeof window.AndroidSave!=="undefined"&&typeof window.AndroidSave.chooseFolder==="function";
+const canPick=()=>hasNative()||(typeof window.showDirectoryPicker==="function"&&window.isSecureContext);
 const folderLabel=()=>dirH?dirH.name:nativeFolder;
-try{if(hasNative())nativeFolder=AndroidSave.folderName()||""}catch{}
-window.onFolder=n=>{nativeFolder=n||"";xdraw()};
+try{if(hasNative())nativeFolder=window.AndroidSave.folderName()||""}catch{}
+window.onFolder=n=>{nativeFolder=n||"";if($("xd").open)xdraw()};
 async function chooseFolder(){
-  if(hasNative()){AndroidSave.chooseFolder();return}
-  if(typeof window.showDirectoryPicker==="function"){try{dirH=await showDirectoryPicker({mode:"readwrite"})}catch{return}xdraw()}
+  if(hasNative()){try{window.AndroidSave.chooseFolder()}catch(e){say("Folder picker error: "+e.message)}return}
+  if(typeof window.showDirectoryPicker==="function"){
+    try{dirH=await window.showDirectoryPicker({mode:"readwrite"});if($("xd").open)xdraw()}
+    catch(e){if(e.name!=="AbortError")say("Folder access unavailable; saving to Downloads instead.")}
+  }
 }
 async function saveFile(blob,name){
   if(dirH){
     try{const fh=await dirH.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return `Saved to ${dirH.name}/${name}`}
     catch(e){say("Cannot write to that folder ("+e.message+"). Saving to Downloads instead.")}
   }else if(nativeFolder&&hasNative()){
-    AndroidSave.start(name,blob.type.split(";")[0]);
-    for(let i=0;i<blob.size;i+=524286){const u=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(blob.slice(i,i+524286))});AndroidSave.chunk(u.substring(u.indexOf("base64,")+7))}
-    AndroidSave.finish();return `Saved to ${nativeFolder}/${name}`;
+    window.AndroidSave.start(name,blob.type.split(";")[0]);
+    for(let i=0;i<blob.size;i+=524286){const u=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(blob.slice(i,i+524286))});window.AndroidSave.chunk(u.substring(u.indexOf("base64,")+7))}
+    window.AndroidSave.finish();return `Saved to ${nativeFolder}/${name}`;
   }
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();
   return `Saved ${name} to your Downloads folder`;
@@ -425,16 +428,18 @@ async function run(record,opt={}){
     rec=new MediaRecorder(stream,recOpt);rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   }
   out.connect(a.destination);
+  const origGain=record?(muteOrig?0:Number($("bg").value)):1;
   try{const orig=await a.decodeAudioData(await file.arrayBuffer()),n=a.createBufferSource(),g=a.createGain();
-    n.buffer=orig;g.gain.value=muteOrig?0:Number($("bg").value);n.connect(g).connect(out);s.nodes.push(n)}catch{}
-  if(music&&opt.music!==false){try{const mb=await a.decodeAudioData(await music.arrayBuffer()),mn=a.createBufferSource(),mg=a.createGain();
+    n.buffer=orig;g.gain.value=origGain;n.connect(g).connect(out);s.nodes.push(n)}catch{}
+  const hasMusic=Boolean(music&&(record?opt.music!==false:true));
+  if(hasMusic){try{const mb=await a.decodeAudioData(await music.arrayBuffer()),mn=a.createBufferSource(),mg=a.createGain();
     mn.buffer=mb;mn.loop=true;mg.gain.value=mvol();mn.connect(mg).connect(out);s.nodes.push(mn)}catch{say("Cannot read the music file; continuing without it")}}
   await v.play();if(session!==s)return;rec?.start(1000);
   const t0=a.currentTime;s.nodes.forEach(n=>{try{n.start(t0)}catch{}});
   lines.forEach((l,i)=>{if(!l.buf)return;const n=a.createBufferSource(),next=lines[i+1]?.start??(v.duration||l.end+2);
     n.buffer=l.buf;n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
     n.connect(out);n.start(t0+l.start);s.nodes.push(n)});
-  await new Promise(done=>{s.done=done;v.onended=halt;if(rec)say(`Exporting with ${muteOrig?"the new voice only":"the new voice + original sound"}... keep this screen open`)});
+  await new Promise(done=>{s.done=done;v.onended=halt;if(rec)say(`Exporting with ${muteOrig?"the new voice only":"the new voice + original sound"}... keep this screen open`);else say(`Playing with new voice${hasMusic?" + background music":""} + original sound`)});
   if(!rec)return;
   const complete=v.ended;await new Promise(f=>{rec.onstop=f;rec.stop()});
   if(!complete)return say("Export cancelled");
@@ -457,7 +462,7 @@ function xdraw(){
   if(v.readyState>=2){g.drawImage(v,0,0,c.width,c.height);if(boxes.length&&o.blur)paintBlur(g,v,c.width,c.height,blurPx()*c.width/($("ov").getBoundingClientRect().width||c.width))}
   const dur=v.duration||0,mb=(o.bps*dur/8+dur*16000)/1048576;
   $("xinfo").textContent=`${W}×${H} · ${o.format.toUpperCase()} · about ${mb.toFixed(1)} MB · ${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,"0")}`;
-  const need=canPick()&&!folderLabel();
+  const need=hasNative()&&!folderLabel();
   $("xfolder").textContent=folderLabel()||(canPick()?"No folder chosen":"Downloads");
   $("xfn").textContent=need?"Choose a folder before exporting.":canPick()?"":"This browser cannot pick a folder, so the video goes to your Downloads folder.";
   $("xchoose").hidden=!canPick();$("xgo").disabled=need;
@@ -478,7 +483,7 @@ $("exp").onclick=()=>{
 };
 $("xchoose").onclick=chooseFolder;
 $("xcancel").onclick=$("xback").onclick=()=>$("xd").close();
-$("xgo").onclick=()=>{if(canPick()&&!folderLabel())return xdraw();setMute(!$("xorig").checked);const o=xopts();$("xd").close();task(()=>run(true,o))};
+$("xgo").onclick=()=>{if(hasNative()&&!folderLabel())return xdraw();setMute(!$("xorig").checked);const o=xopts();$("xd").close();task(()=>run(true,o))};
 v.onpause=()=>{if(session&&!v.ended)halt()};
 v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>{const l=lines[i];d.classList.toggle("on",Boolean(l&&v.currentTime>=l.start&&v.currentTime<l.end))})};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
