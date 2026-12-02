@@ -20,7 +20,8 @@ video{width:100%;max-height:34vh;background:#000;border-radius:12px}
 .line{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}.line.on{border-color:var(--a)}.line.sel{background:var(--sel)}.head{display:flex;gap:8px;align-items:center}.head input{width:22px;height:22px}.head small{flex:1}.head button{padding:6px 10px}.delay{color:#f43f5e;font-size:12px;font-weight:600}#prog{display:flex;gap:8px;align-items:center}#prog progress{flex:1}
 .line small{color:var(--mut)}textarea{width:100%;margin-top:6px;resize:vertical}
 footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);padding:8px 10px}footer .row{margin:6px 0 0}
-#msg{font-size:13px;text-align:center;max-height:76px;overflow:auto}
+#msg{font-size:13px;text-align:center;max-height:84px;overflow:auto}
+#msg a.dlbtn{display:inline-block;margin-top:4px;padding:6px 12px;border-radius:8px;background:var(--a);color:#fff;text-decoration:none;font-weight:600}
 dialog{background:var(--bg);color:inherit;border:0;width:100%;height:100%;max-width:560px;max-height:100%;padding:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:block}h4{color:#6b7280;letter-spacing:2px;margin:16px 4px 8px}small{display:block;color:var(--mut)}.head small,summary small{display:block}hr{border:0;border-top:1px solid var(--line);margin:14px 0}.sw{display:flex;gap:12px;align-items:center}.sw span{flex:1}.sw input{appearance:none;width:52px;height:30px;border-radius:15px;margin:0;padding:0;flex:none;background:radial-gradient(circle at 15px 50%,#fff 10px,var(--off) 11px)}.sw input:checked{background:radial-gradient(circle at 37px 50%,#fff 10px,var(--a) 11px)}#themes{display:flex;justify-content:space-around;margin-top:10px}#themes button{width:42px;height:42px;border-radius:50%;border:3px solid var(--line)}#themes button.on{border-color:#fff}#vname{float:right;color:var(--a)}#bgv{float:right}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}dialog textarea{-webkit-text-security:disc}dialog input,dialog select{width:100%;margin:4px 0 10px}
 #stage{position:relative}#mute{position:absolute;right:8px;top:8px;padding:6px 10px;border-radius:20px;background:#000a;color:#fff;border:0;z-index:2}#mute.off{background:#e11d48}#stage video{display:block}#ov{position:absolute;pointer-events:none;overflow:hidden;left:0;top:0;width:0;height:0}
 .bx{position:absolute;border:2px solid var(--a);backdrop-filter:blur(var(--bl));-webkit-backdrop-filter:blur(var(--bl));touch-action:none}
@@ -143,7 +144,7 @@ $("test").onclick=async()=>{$("tested").textContent="Testing... a sleeping serve
     if(!r.ok)throw new Error(r.status+" "+await r.text());new Audio(URL.createObjectURL(await r.blob())).play();$("tested").textContent="✅ Voice server works"}
   catch(e){$("tested").textContent="❌ "+e.message}};
 document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>$("set").showModal());
-let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null;
+let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null,lastExportUrl="";
 const v=$("v"),say=t=>$("msg").textContent=t;
 const secs=t=>String(t).trim().split(/\s/)[0].replace(",",".").split(":").reduce((a,x)=>a*60+Number(x),0);
 const parse=text=>text.replace(/^\uFEFF/,"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
@@ -335,15 +336,34 @@ async function extract(){
   n.buffer=full;n.connect(off.destination);n.start();
   sound=wav((await off.startRendering()).getChannelData(0),16000);
 }
+const hasAndroidSave=()=>typeof window.AndroidSave!=="undefined"&&typeof window.AndroidSave.start==="function"&&typeof window.AndroidSave.chunk==="function"&&typeof window.AndroidSave.finish==="function";
+async function saveAndroid(blob,name){
+  window.AndroidSave.start(name,blob.type.split(";")[0]||"video/mp4");
+  for(let i=0;i<blob.size;i+=524286){
+    const u=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(blob.slice(i,i+524286))});
+    window.AndroidSave.chunk(u.substring(u.indexOf("base64,")+7));
+  }
+  window.AndroidSave.finish();
+}
 function triggerDownload(blob,name){
+  if(lastExportUrl){try{URL.revokeObjectURL(lastExportUrl)}catch{}}
   const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url;a.download=name;a.rel="noopener";
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  lastExportUrl=url;
+  try{
+    const a=document.createElement("a");
+    a.href=url;a.download=name;a.rel="noopener";a.style.display="none";
+    document.body.appendChild(a);
+    a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window}));
+    a.remove();
+  }catch{}
+  return url;
 }
 async function download(data,type,name){
-  triggerDownload(new Blob([data],{type}),name);
+  const blob=new Blob([data],{type});
+  if(hasAndroidSave()){
+    try{await saveAndroid(blob,name);say("Saved "+name);return}catch{}
+  }
+  triggerDownload(blob,name);
   say("Downloaded "+name);
 }
 const srt=()=>lines.map((l,i)=>`${i+1}\n${stamp(l.start)} --> ${stamp(l.end)}\n${l.out||l.src}\n`).join("\n");
@@ -412,7 +432,8 @@ async function run(record,opt={}){
     canvas=document.createElement("canvas");const k=opt.scale||1;canvas.width=Math.max(2,Math.round((v.videoWidth||1280)*k/2)*2);canvas.height=Math.max(2,Math.round((v.videoHeight||720)*k/2)*2);
     const g=canvas.getContext("2d"),sc=canvas.width/($("ov").getBoundingClientRect().width||canvas.width),draw=()=>{if(session!==s)return;g.drawImage(v,0,0,canvas.width,canvas.height);if(boxes.length&&opt.blur!==false)paintBlur(g,v,canvas.width,canvas.height,blurPx()*sc);s.raf=requestAnimationFrame(draw)};draw();
     const dest=a.createMediaStreamDestination();out.connect(dest);
-    const tracks=[...canvas.captureStream(30).getTracks(),...dest.stream.getTracks()];
+    const vStream=canvas.captureStream(30);
+    const tracks=[...vStream.getVideoTracks(),...dest.stream.getAudioTracks()];
     const stream=new MediaStream(tracks);
     const mp4=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4"],web=["video/webm;codecs=vp9,opus","video/webm"];
     const type=typeof MediaRecorder!=="undefined"?(opt.format==="webm"?[...web,...mp4]:[...mp4,...web]).find(t=>MediaRecorder.isTypeSupported(t)):"";
@@ -429,31 +450,40 @@ async function run(record,opt={}){
     },250);
   }
   out.connect(a.destination);
-  const origGain=record?(muteOrig?0:Number($("bg").value)):1;
-  try{const orig=await a.decodeAudioData(await file.arrayBuffer()),n=a.createBufferSource(),g=a.createGain();
-    n.buffer=orig;g.gain.value=origGain;n.connect(g).connect(out);s.nodes.push(n)}catch{}
+  if(record&&!muteOrig){
+    try{const orig=await a.decodeAudioData(await file.arrayBuffer()),n=a.createBufferSource(),g=a.createGain();
+      n.buffer=orig;g.gain.value=Number($("bg").value);n.connect(g).connect(out);s.nodes.push(n)}catch{}
+  }
   const hasMusic=Boolean(music&&(record?opt.music!==false:true));
   if(hasMusic){try{const mb=await a.decodeAudioData(await music.arrayBuffer()),mn=a.createBufferSource(),mg=a.createGain();
     mn.buffer=mb;mn.loop=true;mg.gain.value=mvol();mn.connect(mg).connect(out);s.nodes.push(mn)}catch{say("Cannot read the music file; continuing without it")}}
-  await v.play();if(session!==s)return;rec?.start(500);
+  await v.play();if(session!==s)return;rec?.start(1000);
   const t0=a.currentTime;s.nodes.forEach(n=>{try{n.start(t0)}catch{}});
   lines.forEach((l,i)=>{if(!l.buf)return;const n=a.createBufferSource(),next=lines[i+1]?.start??(v.duration||l.end+2);
     n.buffer=l.buf;n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
     n.connect(out);n.start(t0+l.start);s.nodes.push(n)});
-  await new Promise(done=>{s.done=done;v.onended=()=>{if(session===s){clearInterval(s.pctTimer);s.pctTimer=0;$("pbar").value=100;$("pnum").textContent="100%";say("Exporting video... 100%");halt()}};if(!rec)say(`Playing with new voice${hasMusic?" + background music":""} + original sound`)});
+  await new Promise(done=>{s.done=done;v.onended=()=>{if(session===s){clearInterval(s.pctTimer);s.pctTimer=0;$("pbar").value=100;$("pnum").textContent="100%";say("Exporting video... 100%");halt()}};if(!rec)say(`Previewing new voice${hasMusic?" + background music":""} (no original audio)`)});
   if(!rec)return;
   if(rec.state!=="inactive"){
     try{rec.requestData()}catch{}
     await new Promise(f=>{rec.onstop=f;rec.stop()});
   }
   $("prog").hidden=true;
-  if(!chunks.length)return say("Export produced no video data on this browser. Try WebM or a browser with MediaRecorder support.");
+  if(!chunks.length)return say("Export produced no video data on this WebView/browser.");
   const mime=rec.mimeType||chunks[0].type||"video/webm",ext=mime.includes("mp4")?"mp4":"webm",blob=new Blob(chunks,{type:mime});
   const fname="dubbed."+ext;
-  triggerDownload(blob,fname);
-  const url=URL.createObjectURL(blob);
-  const link=document.createElement("a");link.href=url;link.download=fname;link.textContent="⬇ Download "+fname;link.style.color="#a5b4fc";
-  $("msg").replaceChildren(document.createTextNode(`Downloaded ${fname} (${(blob.size/1048576).toFixed(1)} MB) `),link);
+  if(hasAndroidSave()){
+    try{
+      await saveAndroid(blob,fname);
+      say(`Saved ${fname} (${(blob.size/1048576).toFixed(1)} MB)`);
+      return;
+    }catch{}
+  }
+  const url=triggerDownload(blob,fname);
+  const link=document.createElement("a");
+  link.href=url;link.download=fname;link.target="_blank";link.rel="noopener";link.className="dlbtn";
+  link.textContent=`⬇ Save ${fname} (${(blob.size/1048576).toFixed(1)} MB)`;
+  $("msg").replaceChildren(document.createTextNode("Export ready: "),link);
 }
 $("play").onclick=()=>run(false).catch(e=>say("Error: "+e.message));
 const XQ={high:{h:0,bps:8e6,t:"Original size"},med:{h:720,bps:4e6,t:"Up to 720p"},low:{h:480,bps:2e6,t:"Up to 480p"}};
