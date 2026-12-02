@@ -44,6 +44,117 @@ jobs:
             npx cap sync android
           fi
 
+      - name: Add AndroidSave Gallery bridge
+        run: |
+          MAIN_JAVA=$(find android/app/src -name "MainActivity.java" | head -n 1)
+          if [ -n "$MAIN_JAVA" ]; then
+            PKG_DIR=$(dirname "$MAIN_JAVA")
+            cat <<'EOF' > "$PKG_DIR/GallerySaver.java"
+          package com.yeombros.voicedub;
+
+          import android.content.ContentResolver;
+          import android.content.ContentValues;
+          import android.content.Context;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+
+          public class GallerySaver {
+              private final Context context;
+              private OutputStream out;
+              private Uri pendingUri;
+
+              public GallerySaver(Context context) {
+                  this.context = context.getApplicationContext();
+              }
+
+              @JavascriptInterface
+              public void start(String fileName, String mimeType) throws Exception {
+                  closeQuietly();
+                  String safeMime = (mimeType == null || mimeType.isEmpty()) ? "video/mp4" : mimeType;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      ContentValues values = new ContentValues();
+                      values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                      values.put(MediaStore.MediaColumns.MIME_TYPE, safeMime);
+                      String relDir = safeMime.startsWith("video/")
+                              ? Environment.DIRECTORY_MOVIES + "/VoiceDub Studio"
+                              : Environment.DIRECTORY_DOWNLOADS + "/VoiceDub Studio";
+                      values.put(MediaStore.MediaColumns.RELATIVE_PATH, relDir);
+                      values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+                      ContentResolver resolver = context.getContentResolver();
+                      Uri collection = safeMime.startsWith("video/")
+                              ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                              : MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                      pendingUri = resolver.insert(collection, values);
+                      if (pendingUri == null) throw new Exception("MediaStore insert failed");
+                      out = resolver.openOutputStream(pendingUri);
+                  } else {
+                      File dir = new File(
+                              Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
+                              "VoiceDub Studio"
+                      );
+                      if (!dir.exists()) dir.mkdirs();
+                      File file = new File(dir, fileName);
+                      out = new FileOutputStream(file);
+                  }
+              }
+
+              @JavascriptInterface
+              public void chunk(String base64Data) throws Exception {
+                  if (out == null) throw new Exception("Stream not started");
+                  byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                  out.write(bytes);
+              }
+
+              @JavascriptInterface
+              public String finish() throws Exception {
+                  if (out != null) {
+                      out.flush();
+                      out.close();
+                      out = null;
+                  }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && pendingUri != null) {
+                      ContentValues done = new ContentValues();
+                      done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                      context.getContentResolver().update(pendingUri, done, null, null);
+                  }
+                  String result = pendingUri != null ? pendingUri.toString() : "saved";
+                  pendingUri = null;
+                  return result;
+              }
+
+              private void closeQuietly() {
+                  try { if (out != null) out.close(); } catch (Exception ignored) {}
+                  out = null;
+              }
+          }
+          EOF
+            python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src")
+          for f in p.rglob("MainActivity.java"):
+              txt = f.read_text(encoding="utf-8")
+              if "AndroidSave" not in txt:
+                  if "getBridge().getWebView()" in txt:
+                      txt = txt.replace(
+                          "getBridge().getWebView()",
+                          "getBridge().getWebView()"
+                      )
+                      txt = txt.replace(
+                          "super.onCreate(savedInstanceState);",
+                          "super.onCreate(savedInstanceState);\n        getBridge().getWebView().getSettings().setJavaScriptEnabled(true);\n        getBridge().getWebView().addJavascriptInterface(new GallerySaver(this), \"AndroidSave\");"
+                      )
+                  f.write_text(txt, encoding="utf-8")
+          PY
+          fi
+
       - name: Build Debug APK
         run: |
           cd android
