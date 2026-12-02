@@ -1,234 +1,87 @@
 <!doctype html>
-<html lang="en" data-mode="night"><head>
+<html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f1117"><title>VoiceDub Studio</title>
 <link rel="manifest" href="manifest.json">
 <style>
-:root{--a:#6366f1;--bg:#0f1117;--card:#171a22;--ctrl:#222632;--bd:#333846;--bd2:#2a2e3a;--fg:#e8e9ee;--mut:#9aa0ae;--sel:#1b1d36;--blue-bg:#16303d;--blue-fg:#38bdf8;--green-bg:#12302a;--green-fg:#34d399}
-html[data-mode="day"]{--bg:#f4f6fb;--card:#ffffff;--ctrl:#eef1f7;--bd:#d3d9e6;--bd2:#e2e7f2;--fg:#111827;--mut:#4b5563;--sel:#e0e7ff;--blue-bg:#e0f2fe;--blue-fg:#0369a1;--green-bg:#d1fae5;--green-fg:#047857}
-html[data-mode="amoled"]{--bg:#000000;--card:#0a0a0c;--ctrl:#141418;--bd:#26262e;--bd2:#1c1c22;--fg:#f3f4f6;--mut:#9ca3af;--sel:#16162c;--blue-bg:#0c2230;--blue-fg:#38bdf8;--green-bg:#0a241e;--green-fg:#34d399}
-html[data-mode="sepia"]{--bg:#1c1814;--card:#26201a;--ctrl:#332b23;--bd:#4a3f34;--bd2:#3b3229;--fg:#f5efe6;--mut:#b8ab9a;--sel:#382c24;--blue-bg:#1e2f38;--blue-fg:#7dd3fc;--green-bg:#1b3026;--green-fg:#6ee7b7}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans Khmer",sans-serif;transition:background .2s,color .2s}
-section{padding:14px 14px 175px}header{display:flex;gap:8px;align-items:center;margin-bottom:12px}header b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;user-select:none}
-button,select,input,textarea,.step{font:inherit;color:inherit;background:var(--ctrl);border:1px solid var(--bd);border-radius:12px;padding:11px}
-button.main{background:var(--a);border-color:var(--a);color:#fff;font-weight:600}button:disabled{opacity:.4}
+:root{--a:#6366f1;--bg:#0f1117;--card:#171a22;--field:#222632;--line:#2a2e3a;--mut:#9aa0ae;--tx:#e8e9ee;--sel:#1b1d36;--off:#444a5a;color-scheme:dark}
+:root[data-mode=light]{--bg:#f4f5f9;--card:#fff;--field:#eef0f6;--line:#d9dce6;--mut:#5b6170;--tx:#15171d;--sel:#e7e8fb;--off:#b6bac8;color-scheme:light}
+button.main,.main{color:#fff}.blue{background:#16303d}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans Khmer",sans-serif}
+section{padding:14px 14px 150px}header{display:flex;gap:10px;align-items:center;margin-bottom:12px}header b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+button,select,input,textarea,.step{font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px}
+button.main{background:var(--a);border-color:var(--a);font-weight:600}button:disabled{opacity:.4}
 .wide{width:100%;margin-top:10px}
-.step{display:block;padding:18px;margin-top:10px;background:var(--card);cursor:pointer;position:relative}.step small{display:block;color:var(--mut);word-break:break-all}.step.ok{border-color:#10b981}
-.hero{text-align:center;padding:24px 0}.hero div{font-size:64px}.hero p{color:var(--mut)}
-.vwrap{position:relative;width:100%;background:#000;border-radius:12px;overflow:hidden}
-video{display:block;width:100%;max-height:36vh;background:#000}
-#blurLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.bbox{position:absolute;border:2px solid #f43f5e;background:rgba(244,63,94,.16);backdrop-filter:blur(var(--bpx,10px));-webkit-backdrop-filter:blur(var(--bpx,10px));pointer-events:auto;touch-action:none;cursor:move;border-radius:6px}
-.bbox .del,.bbox .rsz{position:absolute;width:26px;height:26px;border-radius:50%;background:#f43f5e;color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;padding:0;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-.bbox .del{top:-12px;left:-12px;cursor:pointer}
-.bbox .rsz{bottom:-12px;right:-12px;cursor:nwse-resize}
-.panel{background:var(--card);border:1px solid var(--bd2);border-radius:14px;padding:12px;margin-top:8px}
-.panelTop{display:flex;gap:8px;align-items:center;margin-bottom:8px}
-.panelTop b{flex:1;font-size:14px}
-.panelTop button{padding:6px 10px;font-size:13px}
-.srow{display:flex;gap:10px;align-items:center}
-.srow input[type="range"]{flex:1;padding:0;accent-color:#f43f5e}
+.step{display:block;padding:18px;margin-top:10px}.step small{display:block;color:var(--mut);word-break:break-all}.step.ok{border-color:#10b981}
+.hero{text-align:center;padding:30px 0}.hero div{font-size:64px}
+video{width:100%;max-height:34vh;background:#000;border-radius:12px}
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1;min-width:0}
-#stats{margin:10px 2px}#count{color:var(--mut)}#picked{color:var(--a);font-size:13px;font-weight:600}.big b,.big small{display:block;font-size:14px}.big small{font-size:12px;opacity:.85;min-height:16px}.blue{background:var(--blue-bg);color:var(--blue-fg)}.green{background:var(--green-bg);color:var(--green-fg)}
-.line{background:var(--card);border:1px solid var(--bd2);border-radius:12px;padding:10px;margin-bottom:8px}.line.on{border-color:var(--a)}.line.sel{background:var(--sel)}.head{display:flex;gap:6px;align-items:center}.head input{width:22px;height:22px}.head small{flex:1}.head button{padding:6px 9px}.delay{color:#f43f5e;font-size:12px;font-weight:600}#prog{display:flex;gap:8px;align-items:center}#prog progress{flex:1}
+#stats{margin:10px 2px}#count{color:var(--mut)}#picked{color:#a5b4fc;font-size:13px}.big b,.big small{display:block;font-size:14px}.big small{font-size:12px;opacity:.8;min-height:16px}.blue{background:#16303d;color:#38bdf8}.green{background:#12302a;color:#34d399}
+.line{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}.line.on{border-color:var(--a)}.line.sel{background:var(--sel)}.head{display:flex;gap:8px;align-items:center}.head input{width:22px;height:22px}.head small{flex:1}.head button{padding:6px 10px}.delay{color:#f43f5e;font-size:12px;font-weight:600}#prog{display:flex;gap:8px;align-items:center}#prog progress{flex:1}
 .line small{color:var(--mut)}textarea{width:100%;margin-top:6px;resize:vertical}
-textarea.locked{opacity:.75;background:var(--bg);border-style:dashed}
-footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd2);padding:8px 10px;z-index:10}footer .row{margin:6px 0 0}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);padding:8px 10px}footer .row{margin:6px 0 0}
 #msg{font-size:13px;text-align:center;max-height:60px;overflow:auto}
-.copyright{margin-top:6px;font-size:11px;color:var(--mut);text-align:center;letter-spacing:.3px}
-.copyright span{cursor:pointer;user-select:none;font-weight:600;color:var(--fg)}
-dialog{background:var(--bg);color:var(--fg);border:0;width:100%;height:100%;max-width:560px;max-height:100%;padding:14px}
-dialog::backdrop{background:rgba(0,0,0,.65)}
-.card{background:var(--card);border:1px solid var(--bd2);border-radius:16px;padding:14px;margin-bottom:10px;display:block}h4{color:var(--mut);letter-spacing:2px;margin:16px 4px 8px;font-size:12px}small{display:block;color:var(--mut)}.head small,summary small{display:block}hr{border:0;border-top:1px solid var(--bd2);margin:14px 0}.sw{display:flex;gap:12px;align-items:center}.sw span{flex:1}.sw input{appearance:none;width:52px;height:30px;border-radius:15px;margin:0;padding:0;flex:none;background:radial-gradient(circle at 15px 50%,#fff 10px,#444a5a 11px)}.sw input:checked{background:radial-gradient(circle at 37px 50%,#fff 10px,var(--a) 11px)}#themes{display:flex;justify-content:space-around}#themes button{width:42px;height:42px;border-radius:50%;border:3px solid var(--bd2)}#themes button.on{border-color:var(--fg)}#vname{float:right;color:var(--a)}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}dialog textarea{-webkit-text-security:disc}dialog input,dialog select{width:100%;margin:4px 0 10px}
-.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
-.modes button{padding:10px;font-size:13px;text-align:center}
-#expBox{width:92%;max-width:360px;height:auto;border:1px solid var(--bd);border-radius:18px;background:var(--card);padding:18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
-#expBox progress{width:100%;height:14px;margin:12px 0 8px}
-#expPct{font-size:28px;font-weight:700;color:var(--a);margin:4px 0}
-.danger{background:#3b161e;border-color:#7f1d1d;color:#fca5a5}
-html[data-mode="day"] .danger{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
-.keyBox{margin-top:10px;padding:10px;border:1px dashed var(--bd);border-radius:12px;background:var(--ctrl);font-family:monospace;font-size:13px;word-break:break-all;white-space:pre-wrap}
-.iconBtn{padding:8px 10px;line-height:1}
-.iconBtn.on{border-color:#f43f5e;color:#f43f5e}
-.saveLink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:var(--a);color:#fff;text-decoration:none;font-weight:600}
-#licGate{width:92%;max-width:420px;height:auto;border:1px solid var(--bd);border-radius:18px;background:var(--card);padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
-.licRow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;border:1px solid var(--bd2);border-radius:12px;background:var(--ctrl);margin-top:8px}
-.licRow b{font-size:13px;word-break:break-all}
-.licRow small{font-size:11px;margin-top:2px}
-.licBadge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--sel);color:var(--a)}
-.licErr{color:#f43f5e;font-size:13px;min-height:18px;margin:6px 0}
-.licOk{color:#10b981;font-size:13px;min-height:18px;margin:6px 0}
-#preExpSheet{width:94%;max-width:440px;height:auto;border:1px solid var(--bd);border-radius:20px;background:var(--card);padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.65)}
-.preExpSub{color:var(--mut);font-size:13px;margin:4px 0 12px;line-height:1.4}
-.preExpBox{background:var(--ctrl);border:1px solid var(--bd2);border-radius:14px;padding:12px;margin-top:10px}
-.preExpRow{display:flex;gap:10px;align-items:center}
-.preExpRow b{display:block;font-size:14px}
-.preExpRow small{font-size:12px}
-.preExpFlags{margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}
-.preExpFlags span{display:flex;align-items:center;gap:8px}
-</style></head><body>
+dialog{background:var(--bg);color:inherit;border:0;width:100%;height:100%;max-width:560px;max-height:100%;padding:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:block}h4{color:#6b7280;letter-spacing:2px;margin:16px 4px 8px}small{display:block;color:var(--mut)}.head small,summary small{display:block}hr{border:0;border-top:1px solid var(--line);margin:14px 0}.sw{display:flex;gap:12px;align-items:center}.sw span{flex:1}.sw input{appearance:none;width:52px;height:30px;border-radius:15px;margin:0;padding:0;flex:none;background:radial-gradient(circle at 15px 50%,#fff 10px,var(--off) 11px)}.sw input:checked{background:radial-gradient(circle at 37px 50%,#fff 10px,var(--a) 11px)}#themes{display:flex;justify-content:space-around;margin-top:10px}#themes button{width:42px;height:42px;border-radius:50%;border:3px solid var(--line)}#themes button.on{border-color:#fff}#vname{float:right;color:var(--a)}#bgv{float:right}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}dialog textarea{-webkit-text-security:disc}dialog input,dialog select{width:100%;margin:4px 0 10px}
+#stage{position:relative}#mute{position:absolute;right:8px;top:8px;padding:6px 10px;border-radius:20px;background:#000a;color:#fff;border:0;z-index:2}#mute.off{background:#e11d48}#stage video{display:block}#ov{position:absolute;pointer-events:none;overflow:hidden;left:0;top:0;width:0;height:0}
+.bx{position:absolute;border:2px solid var(--a);backdrop-filter:blur(var(--bl));-webkit-backdrop-filter:blur(var(--bl));touch-action:none}
+.bx.edit{pointer-events:auto;background:#0004}.bx .h{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--a);color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;touch-action:none}
+.bx .x{left:-4px;top:-4px}.bx .r{right:-4px;bottom:-4px}
+#xprev{width:100%;border-radius:10px;background:#000;display:block}.icon{width:auto!important;flex:none}header .icon{padding:10px 12px}.locked{opacity:.75;border-style:dashed}.seg{display:flex;gap:6px}.seg button{flex:1}:root[data-mode=light] .blue{background:#dbeefa;color:#0369a1}:root[data-mode=light] .green{background:#d8f5ea;color:#047857}</style></head><body>
 <section id="home">
-<header><b id="appTitle">VOICEDUB STUDIO</b><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
+<header><b>VOICEDUB STUDIO</b><button class="moon icon" aria-label="Display style">🌙</button><button class="gear icon" aria-label="Settings">⚙</button></header>
 <div class="hero"><div>🎙</div><h1>Dub a video</h1><p>Transcribe or import subtitles, translate, then generate a voice track.</p></div>
-<div class="step" id="s1" role="button" tabindex="0">STEP 1 · <b>Video</b><small id="vn">Pick the video you want to dub</small><input id="vf" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.avi,.m4v" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>
-<div class="step" id="s2" role="button" tabindex="0">STEP 2 · <b>Subtitles</b> (optional)<small id="sn">Import .srt / .vtt, or Transcribe in the editor</small><input id="sf" type="file" accept=".srt,.vtt,text/plain" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>
-<button type="button" id="open" class="main wide" disabled>→ Open editor</button>
-<button type="button" id="reset" class="wide">✕ Start over</button>
+<label class="step" id="s1">STEP 1 · <b>Video</b><small id="vn">Pick the video you want to dub</small><input id="vf" type="file" accept="video/*" hidden></label>
+<label class="step" id="s2">STEP 2 · <b>Subtitles</b> (optional)<small id="sn">Import .srt / .vtt, or Transcribe in the editor</small><input id="sf" type="file" accept=".srt,.vtt" hidden></label>
+<button id="open" class="main wide" disabled>→ Open editor</button>
+<button id="reset" class="wide">✕ Start over</button>
 </section>
 <section id="editor" hidden>
-<header><button type="button" id="back" aria-label="Back">←</button><b id="title"></b><button type="button" id="bgmBtn" class="iconBtn" aria-label="Background music" title="Background music">♪</button><button type="button" id="blurBtn" class="iconBtn" aria-label="Blur boxes" title="Blur boxes">⁘</button><button type="button" class="iconBtn quickMode" aria-label="Display mode">🌙</button><button type="button" class="iconBtn gear" aria-label="Settings">⚙</button></header>
-<div class="vwrap" id="vwrap">
-  <video id="v" controls playsinline></video>
-  <div id="blurLayer"></div>
-</div>
-
-<div class="panel" id="blurPanel" hidden>
-  <div class="panelTop">
-    <b>⁘ <span id="blurCount">0 Blur boxes</span></b>
-    <button type="button" id="addBlur">+ Add</button>
-    <button type="button" id="clearBlur" style="color:#f43f5e">Clear</button>
-    <button type="button" id="doneBlur" style="color:#10b981;font-weight:700">✓</button>
-  </div>
-  <div class="srow">
-    <small>Strength</small>
-    <input id="blurStrength" type="range" min="10" max="100" value="50">
-    <b id="blurStrengthVal" style="min-width:28px;text-align:right">50</b>
-  </div>
-</div>
-
-<div class="panel" id="bgmPanel" hidden>
-  <div class="panelTop">
-    <b>♪ <span id="bgmName">No background music</span></b>
-    <button type="button" id="pickBgm">+ Music</button>
-    <button type="button" id="clearBgm" style="color:#f43f5e">Clear</button>
-    <button type="button" id="doneBgm" style="color:#10b981;font-weight:700">✓</button>
-    <input id="bgmf" type="file" accept="audio/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
-  </div>
-  <div class="srow">
-    <small>Volume</small>
-    <input id="bgmVol" type="range" min="0" max="100" value="25">
-    <b id="bgmVolVal" style="min-width:38px;text-align:right">25%</b>
-  </div>
-</div>
-
+<header><button id="back" aria-label="Back">←</button><b id="title"></b><button id="musicBtn" class="icon" aria-label="Background music">🎵</button><button id="blurBtn" class="icon" aria-label="Blur boxes">▦</button><button class="moon icon" aria-label="Display style">🌙</button><button class="gear icon" aria-label="Settings">⚙</button></header>
+<div id="stage"><video id="v" controls playsinline></video><div id="ov"></div><button type="button" id="mute" class="icon" aria-label="Original sound on or off">🔊</button></div>
+<div id="blurbar" class="card" hidden><div class="head"><b id="bcount" style="flex:1"></b><button type="button" id="badd">+ Add</button><button type="button" id="bclear">Clear</button><button type="button" id="bdone" aria-label="Done">✓</button></div>
+<label>Strength <b id="bstr"></b><input id="bs" type="range" min="0" max="100" value="50"></label></div>
 <div class="row"><select id="from" aria-label="Video language"></select><select id="to" aria-label="Dub language"></select></div>
-<div class="row"><button type="button" id="saveAudio" disabled>⬇ Audio</button><button type="button" id="saveSrt" disabled>⬇ SRT</button><button type="button" id="more" aria-label="Audio, SRT and import">⋮</button></div><label class="head" id="stats"><input id="all" type="checkbox" aria-label="Select all"><small id="count"></small><span id="picked"></span></label><div id="list"></div>
+<div class="row"><button id="play">▶ Preview</button><button id="saveAudio" disabled>⬇ Audio</button><button id="saveSrt" disabled>⬇ SRT</button><button id="more" aria-label="Audio, SRT and import">⋮</button></div><label class="head" id="stats"><input id="all" type="checkbox" aria-label="Select all"><small id="count"></small><span id="picked"></span></label><div id="list"></div>
 </section>
-<footer><div id="msg" role="status">Pick a video to start.</div><div id="prog" hidden><progress id="pbar"></progress><span id="pnum"></span><button type="button" id="halt">Stop</button></div>
+<footer><div id="msg" role="status">Pick a video to start.</div><div id="prog" hidden><progress id="pbar"></progress><span id="pnum"></span><button id="halt">Stop</button></div>
 <div id="bar" hidden>
-<div class="row" id="start"><button type="button" id="ext" class="main">1 Audio</button><button type="button" id="trans">2 SRT</button><button type="button" id="imp">Import</button><button type="button" id="paste">Paste</button></div>
-<div class="row" id="steps" hidden><button type="button" id="tr" class="big blue">文A<b>Translate</b><small id="trn"></small></button><button type="button" id="gen" class="big main">🎙<b>Generate</b><small id="genn"></small></button><button type="button" id="exp" class="big green">🎬<b>Export video</b><small id="expn"></small></button></div>
-</div>
-<div class="copyright">Copyright by : <span id="adminTrigger">YEOM BROS</span></div>
-</footer>
-
-<dialog id="preExpSheet">
-<h3>Export video</h3>
-<p class="preExpSub" id="preExpSummary">0 of 0 lines have audio. The rest will keep the original soundtrack.</p>
-<label style="display:block">File name<input id="preExpName" type="text" autocomplete="off" spellcheck="false" placeholder="AdminBros dubbed video.mp4"></label>
-<div class="preExpBox">
-  <div class="preExpRow">
-    <span style="font-size:20px">🖼️</span>
-    <div style="flex:1">
-      <b>Save to Gallery</b>
-      <small>Movies/VoiceDub Studio — shows in your photo apps</small>
-    </div>
-  </div>
-</div>
-<div class="preExpFlags">
-  <span id="preExpMuteFlag">🔇 Original audio muted</span>
-  <span id="preExpSubFlag">💬 Subtitles &amp; blur boxes included</span>
-</div>
-<div class="row" style="margin-top:16px">
-  <button type="button" id="preExpCancel">Cancel</button>
-  <button type="button" id="preExpStart" class="main">🎬 Start export</button>
-</div>
-</dialog>
-
-<dialog id="expBox">
-<h3>🎬 Exporting Video</h3>
-<div id="expPct">0%</div>
-<progress id="expBar" max="100" value="0"></progress>
-<small id="expInfo">Preparing video and audio tracks...</small>
-<div class="row" style="margin-top:14px"><button type="button" id="expCancel">Cancel</button><a id="expSave" class="main" style="display:none;padding:11px;border-radius:12px;text-decoration:none;background:var(--a);color:#fff;font-weight:600" download="AdminBros dubbed video.mp4">⬇ Open / Save Video</a></div>
-</dialog>
-
-<dialog id="licGate">
-<h3>🔑 License Key Required</h3>
-<small style="margin-bottom:10px">Paste a valid license key and your User ID to use VoiceDub Studio.</small>
-<label style="display:block">User ID<input id="licUserId" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. USER-001 or SokhaID"></label>
-<label style="display:block">License Key<textarea id="licKeyInput" rows="3" autocomplete="off" spellcheck="false" style="-webkit-text-security:none" placeholder="VD-USER001-XXXX-..."></textarea></label>
-<div id="licStatusMsg" class="licErr" role="status"></div>
-<button type="button" id="licActivateBtn" class="main wide">✓ Activate License</button>
-<div class="copyright" style="margin-top:14px">Copyright by : <span id="licAdminTrigger">YEOM BROS</span></div>
-</dialog>
-
+<div class="row" id="start"><button id="ext" class="main">1 Audio</button><button id="trans">2 SRT</button><button id="imp">Import</button><button id="paste">Paste</button></div>
+<div class="row" id="steps" hidden><button id="tr" class="big blue">文A<b>Translate</b><small id="trn"></small></button><button id="gen" class="big main">🎙<b>Generate</b><small id="genn"></small></button><button id="exp" class="big green">🎬<b>Export video</b><small id="expn"></small></button></div>
+</div></footer>
+<dialog id="md"><form method="dialog"><header><button aria-label="Back">←</button><b>Background music</b></header>
+<div class="card"><input id="mf" type="file" accept="audio/*"><small id="mn">No music selected</small>
+<label>Music volume <b id="mvv"></b><input id="mv" type="range" min="0" max="1" step="0.05" value="0.3"></label>
+<small>The music repeats until the video ends and is mixed in preview and export.</small>
+<button type="button" id="mclear" class="wide">Remove music</button></div><button class="main wide">Done</button></form></dialog>
+<dialog id="xd"><form method="dialog" onsubmit="return false"><header><button type="button" id="xback" aria-label="Back">←</button><b>Export video</b></header>
+<div class="card"><canvas id="xprev"></canvas><small id="xinfo"></small></div>
+<div class="card"><div>Quality</div><div class="seg" id="xq"><button type="button" data-q="high">High</button><button type="button" data-q="med">Medium</button><button type="button" data-q="low">Small</button></div><small id="xqs"></small>
+<hr><div>Format</div><div class="seg" id="xf"><button type="button" data-f="mp4">MP4</button><button type="button" data-f="webm">WebM</button></div><small id="xfs"></small>
+<hr><label class="sw"><span>Keep original sound<small id="xos"></small></span><input id="xorig" type="checkbox" role="switch"></label>
+<hr><label class="sw"><span>Background music<small id="xms"></small></span><input id="xmusic" type="checkbox" role="switch"></label>
+<hr><label class="sw"><span>Blur boxes<small id="xbs"></small></span><input id="xblur" type="checkbox" role="switch"></label></div>
+<div class="card"><div>Save to</div><div class="head"><b id="xfolder" style="flex:1;overflow:hidden;text-overflow:ellipsis"></b><button type="button" id="xchoose">📁 Choose folder</button></div><small id="xfn"></small></div>
+<div class="row"><button type="button" id="xcancel">Cancel</button><button type="button" id="xgo" class="main">Start export</button></div></form></dialog>
 <dialog id="pd"><h3>Paste SRT</h3>
 <textarea id="ptext" rows="14" placeholder="1&#10;00:00:01,000 --> 00:00:03,000&#10;text"></textarea>
 <label class="sw"><span>This text is already translated<small>Turn on to go straight to Generate.</small></span><input id="pdone" type="checkbox" role="switch"></label>
 <p id="perr" role="status"></p>
-<div class="row"><button type="button" id="pcancel">Cancel</button><button type="button" id="puse" class="main">Use this SRT</button></div></dialog>
-
+<div class="row"><button id="pcancel">Cancel</button><button id="puse" class="main">Use this SRT</button></div></dialog>
 <dialog id="set"><form method="dialog">
-<header><button type="submit" aria-label="Back">←</button><b id="setTitle">Settings</b></header>
+<header><button aria-label="Back">←</button><b>Settings</b></header>
 <details class="card"><summary>✨ Transcribe with<small id="mname"></small></summary><div class="chips" id="models"></div></details>
 <div class="card"><label>Gemini API keys, one per line (transcribe only)<textarea id="keys" rows="3" autocomplete="off" spellcheck="false" placeholder="key 1&#10;key 2"></textarea></label>
 <label>Voice server link (Edge TTS)<input id="server" type="url" placeholder="https://your-name.onrender.com"></label>
 <button type="button" id="test" class="wide">Test voice server</button><p id="tested" role="status"></p></div>
-
-<div class="card" id="adminCard" hidden>
-<b>🔐 Admin Key Console (PIN 2026)</b>
-<small id="adminStatus">Admin only: create User ID + license key, or delete/revoke users.</small>
-<label style="display:block;margin-top:8px">User ID (Required to generate key)<input id="userIdInput" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. ID-101 or SOKHA_01"></label>
-<label style="display:block;margin-top:6px">User Label / Name<input id="userLabel" type="text" placeholder="e.g. Sokha or Editor 1"></label>
-<label style="display:block;margin-top:6px">Valid For (Days)<select id="userDays"><option value="7">7 Days</option><option value="30" selected>30 Days</option><option value="90">90 Days</option><option value="365">365 Days</option><option value="0">Lifetime</option></select></label>
-<button type="button" id="genUserKey" class="main wide">Generate Key for User ID</button>
-<div class="keyBox" id="generatedKeyBox" hidden></div>
-<div class="row"><button type="button" id="copyUserKey" hidden>📋 Copy Key</button><button type="button" id="lockAdmin">Lock Admin</button></div>
-<hr>
-<div><b>Saved User IDs &amp; Licenses</b> <span class="licBadge" id="savedUsersCount">0</span></div>
-<small>Deleting a user revokes their license and forces them to re-enter a key.</small>
-<div id="savedUsersList"></div>
-</div>
-
 <h4>AUDIO</h4>
 <div class="card"><label class="sw"><span>Cut the delay<small>Trims the silence around each voice clip so the dub starts on time.</small></span><input id="cut" type="checkbox" role="switch"></label>
-<hr><label class="sw"><span>Auto mute video<small>Automatically mutes the original video sound during playback and export.</small></span><input id="autoMute" type="checkbox" role="switch"></label>
 <hr><div>Voice <b id="vname"></b></div><div class="row"><button type="button" id="female">♀ Female</button><button type="button" id="male">♂ Male</button></div>
-<small>Used for every line unless you switch it in the editor.</small><select id="voice" hidden></select></div>
-
-<h4>DISPLAY STYLE</h4>
-<div class="card">
-<small>Screen Appearance</small>
-<div class="modes" id="modes"></div>
-<hr>
-<small>Accent Colour</small>
-<div id="themes" style="margin-top:8px"></div>
-</div>
-
-<h4>STORAGE</h4>
-<div class="card">
-<div class="sw"><span>App Cache &amp; Saved Data<small id="storageInfo">Calculating storage...</small></span><button type="button" id="refreshStorage" style="padding:7px 12px">↻</button></div>
-<button type="button" id="clearStorage" class="wide danger">🗑 Clear Cache &amp; App Storage</button>
-</div>
-
-<button type="submit" class="main wide">Done</button></form></dialog>
-
+<small>Used for every line unless you switch it in the editor.</small><select id="voice" hidden></select>
+<hr><label class="sw"><span>Auto mute after import<small>Each new video starts muted. Unmute with 🔊 to keep its original sound in the export.</small></span><input id="automute" type="checkbox" role="switch"></label><hr><label class="sw"><span>Mute original video sound<small>On: the original speech and sound are removed. Off: it plays quietly under the dub.</small></span><input id="mutesw" type="checkbox" role="switch"></label><hr><label>Original sound volume <b id="bgv"></b><input id="bg" type="range" min="0" max="1" step="0.05" value="0.1"></label><small>Used only when mute is off. Also applies in the exported video.</small></div>
+<h4>DISPLAY STYLE</h4><div class="card"><div>Screen appearance</div><div class="seg" id="modes"><button type="button" data-m="auto">Auto</button><button type="button" data-m="dark">🌙 Dark</button><button type="button" data-m="light">☀ Light</button></div><hr><div>Accent colour</div><div id="themes"></div></div>
+<button class="main wide">Done</button></form></dialog>
 <script>
-window.addEventListener("error",e=>{
-  const m=document.getElementById("msg");
-  if(m)m.textContent="App error: "+(e.message||"Script error");
-});
-window.addEventListener("unhandledrejection",e=>{
-  const msg=String(e.reason?.message||e.reason||"");
-  if(!msg || /ServiceWorker|AbortError|NotAllowedError/i.test(msg))return;
-  const m=document.getElementById("msg");
-  if(m)m.textContent="Error: "+msg;
-});
-
 const $=id=>document.getElementById(id);
-let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null,exporting=false,syncingPlay=false;
 const LANGS={
 Khmer:["km",["km-KH-SreymomNeural","km-KH-PisethNeural"]],
 English:["en",["en-US-AriaNeural","en-US-GuyNeural"]],
@@ -243,12 +96,9 @@ Indonesian:["id",["id-ID-GadisNeural","id-ID-ArdiNeural"]],
 Hindi:["hi",["hi-IN-SwaraNeural","hi-IN-MadhurNeural"]]};
 for(const n in LANGS){$("from").add(new Option(n,n));$("to").add(new Option(n,n))}
 $("from").value="Chinese";$("to").value="Khmer";
-const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-const DEF={
-  keys:store.get("keys",store.get("key","")),
-  server:store.get("server","")
-};
-for(const k in DEF){if($(k)){$(k).value=store.get(k,DEF[k]);$(k).oninput=()=>{store.set(k,$(k).value);updateStorageInfo()}}}
+const store={get(k,d){try{return localStorage.getItem(k)||d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const DEF={keys:store.get("key",""),server:"",bg:"0.5"};
+for(const k in DEF){$(k).value=store.get(k,DEF[k]);$(k).oninput=()=>store.set(k,$(k).value)}
 const MODELS=[["gemini-3.8-flash","3.8 Flash"],["gemini-3.6-flash","3.6 Flash"],["gemini-3.5-flash-lite","3.5 Flash-Lite"],["gemini-3.1-flash-lite","3.1 Flash-Lite"]];
 let model=store.get("model",MODELS[0][0]);
 function chips(){$("models").replaceChildren(...MODELS.map(([id,n])=>{const b=document.createElement("button");b.type="button";b.textContent=(id===model?"✓ ":"")+n;
@@ -263,616 +113,44 @@ function setSex(i){$("voice").value=LANGS[$("to").value][1][i];store.set("voice-
 $("female").onclick=()=>setSex(0);$("male").onclick=()=>setSex(1);
 $("cut").checked=store.get("cut","1")==="1";
 $("cut").onchange=()=>{store.set("cut",$("cut").checked?"1":"0");lines.forEach(l=>l.buf=null);render()};
-$("autoMute").checked=store.get("autoMute","1")==="1";
-$("autoMute").onchange=()=>{store.set("autoMute",$("autoMute").checked?"1":"0")};
-
-const MODES=[
-  ["night","🌙","🌙 Night","#0f1117"],
-  ["day","☀️","☀️ Day","#f4f6fb"],
-  ["amoled","🖤","🖤 AMOLED","#000000"],
-  ["sepia","📜","📜 Warm Sepia","#1c1814"]
-];
-function setMode(m){
-  document.documentElement.setAttribute("data-mode",m);
-  store.set("mode",m);
-  const found=MODES.find(x=>x[0]===m)||MODES[0];
-  const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.content=found[3];
-  document.querySelectorAll(".quickMode").forEach(b=>b.textContent=found[1]);
-  [...$("modes").children].forEach(b=>b.classList.toggle("main",b.dataset.m===m));
+const percent=()=>$("bgv").textContent=Math.round($("bg").value*100)+"%";percent();$("bg").addEventListener("input",percent);
+let muteOrig=store.get("mute","0")==="1";
+function muteUI(){$("mutesw").checked=muteOrig;$("mute").classList.toggle("off",muteOrig);$("mute").textContent=muteOrig?"🔇":"🔊";v.muted=muteOrig}
+function setMute(m){muteOrig=m;store.set("mute",m?"1":"0");muteUI()}
+$("mute").onclick=()=>setMute(!muteOrig);$("mutesw").onchange=()=>setMute($("mutesw").checked);
+$("automute").checked=store.get("automute","1")==="1";$("automute").onchange=()=>store.set("automute",$("automute").checked?"1":"0");
+let mode=store.get("mode","auto");
+const dark=matchMedia("(prefers-color-scheme: dark)");
+function applyMode(){
+  const eff=mode==="auto"?(dark.matches?"dark":"light"):mode;
+  document.documentElement.dataset.mode=eff;
+  document.querySelector('meta[name=theme-color]').content=eff==="dark"?"#0f1117":"#f4f5f9";
+  document.querySelectorAll(".moon").forEach(b=>b.textContent=eff==="dark"?"🌙":"☀");
+  document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("main",b.dataset.m===mode));
 }
-document.querySelectorAll(".quickMode").forEach(btn=>{
-  btn.onclick=()=>{
-    const cur=document.documentElement.getAttribute("data-mode")||"night";
-    const idx=MODES.findIndex(x=>x[0]===cur);
-    const next=MODES[(idx+1)%MODES.length][0];
-    setMode(next);
-  };
-});
-$("modes").replaceChildren(...MODES.map(([id,,label])=>{
-  const b=document.createElement("button");
-  b.type="button";
-  b.dataset.m=id;
-  b.textContent=label;
-  b.onclick=()=>setMode(id);
-  return b;
-}));
-setMode(store.get("mode","night"));
-
-const COLOURS=["#6366f1","#8b5cf6","#0ea5e9","#14b8a6","#f43f5e","#f59e0b"];
+function setMode(m){mode=m;store.set("mode",m);applyMode()}
+dark.addEventListener?.("change",applyMode);
+document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+document.querySelectorAll(".moon").forEach(b=>b.onclick=()=>setMode(document.documentElement.dataset.mode==="dark"?"light":"dark"));
+applyMode();
+const COLOURS=["#6366f1","#8b5cf6","#0ea5e9","#14b8a6","#f43f5e"];
 function theme(c){document.documentElement.style.setProperty("--a",c);store.set("theme",c);
   [...$("themes").children].forEach(b=>b.classList.toggle("on",b.dataset.c===c))}
 $("themes").replaceChildren(...COLOURS.map((c,i)=>{const b=document.createElement("button");b.type="button";b.dataset.c=c;b.style.background=c;b.ariaLabel="Theme "+(i+1);b.onclick=()=>theme(c);return b}));
 theme(store.get("theme",COLOURS[0]));
-
-function openDlg(d){
-  if(!d)return;
-  if(typeof d.showModal==="function"){try{if(!d.open)d.showModal();return}catch{}}
-  d.setAttribute("open","");
-}
-function closeDlg(d){
-  if(!d)return;
-  if(typeof d.close==="function"){try{if(d.open)d.close();return}catch{}}
-  d.removeAttribute("open");
-}
-
-function openFilePicker(inputEl, fallbackAccept){
-  if(!inputEl)return;
-  try{
-    inputEl.value="";
-    if(typeof inputEl.showPicker==="function"){
-      inputEl.showPicker();
-      return;
-    }
-  }catch{}
-  try{
-    inputEl.click();
-  }catch{
-    const tmp=document.createElement("input");
-    tmp.type="file";
-    if(fallbackAccept)tmp.accept=fallbackAccept;
-    tmp.onchange=e=>{
-      const f=e.target.files&&e.target.files[0];
-      if(f&&inputEl.id==="vf")handleVideoFile(f);
-      else if(f&&inputEl.id==="sf")handleSubtitleFile(f);
-    };
-    tmp.click();
-  }
-}
-
-$("s1").onclick=e=>{
-  if(e.target===$("vf"))return;
-  if(!enforceLicenseOrGate())return;
-  openFilePicker($("vf"),"video/*");
-};
-$("s1").onkeydown=e=>{
-  if(e.key==="Enter"||e.key===" "){
-    e.preventDefault();
-    openFilePicker($("vf"),"video/*");
-  }
-};
-$("s2").onclick=e=>{
-  if(e.target===$("sf"))return;
-  if(!enforceLicenseOrGate())return;
-  openFilePicker($("sf"),".srt,.vtt");
-};
-$("s2").onkeydown=e=>{
-  if(e.key==="Enter"||e.key===" "){
-    e.preventDefault();
-    openFilePicker($("sf"),".srt,.vtt");
-  }
-};
-
-// Blur boxes & Background Music state
-let blurBoxes=[],bgmBuf=null,bgmTitle="";
-$("blurStrength").value=store.get("blurStrength","50");
-$("bgmVol").value=store.get("bgmVol","25");
-
-function syncBlurStrength(){
-  const val=Number($("blurStrength").value||50);
-  $("blurStrengthVal").textContent=val;
-  store.set("blurStrength",String(val));
-  $("blurLayer").style.setProperty("--bpx",Math.max(2,Math.round(val*0.24))+"px");
-}
-syncBlurStrength();
-$("blurStrength").oninput=syncBlurStrength;
-
-function syncBgmVol(){
-  const val=Number($("bgmVol").value||25);
-  $("bgmVolVal").textContent=val+"%";
-  store.set("bgmVol",String(val));
-  if(session&&session.bgmGain)session.bgmGain.gain.value=val/100;
-}
-syncBgmVol();
-$("bgmVol").oninput=syncBgmVol;
-
-function renderBlurBoxes(){
-  $("blurCount").textContent=`${blurBoxes.length} Blur box${blurBoxes.length===1?"":"es"}`;
-  $("blurBtn").classList.toggle("on",blurBoxes.length>0||!$("blurPanel").hidden);
-  $("blurLayer").replaceChildren(...blurBoxes.map((b,idx)=>{
-    const box=document.createElement("div");
-    box.className="bbox";
-    box.style.left=(b.x*100)+"%";
-    box.style.top=(b.y*100)+"%";
-    box.style.width=(b.w*100)+"%";
-    box.style.height=(b.h*100)+"%";
-
-    const del=document.createElement("button");
-    del.type="button";
-    del.className="del";
-    del.textContent="✕";
-    del.ariaLabel="Remove blur box";
-    del.onpointerdown=e=>e.stopPropagation();
-    del.onclick=e=>{e.stopPropagation();blurBoxes.splice(idx,1);renderBlurBoxes()};
-
-    const rsz=document.createElement("button");
-    rsz.type="button";
-    rsz.className="rsz";
-    rsz.textContent="⤢";
-    rsz.ariaLabel="Resize blur box";
-
-    const startDrag=(e,mode)=>{
-      e.preventDefault();
-      e.stopPropagation();
-      const rect=$("blurLayer").getBoundingClientRect();
-      if(!rect.width||!rect.height)return;
-      const sx=e.clientX,sy=e.clientY;
-      const ox=b.x,oy=b.y,ow=b.w,oh=b.h;
-      const onMove=ev=>{
-        const dx=(ev.clientX-sx)/rect.width;
-        const dy=(ev.clientY-sy)/rect.height;
-        if(mode==="move"){
-          b.x=Math.max(0,Math.min(1-b.w,ox+dx));
-          b.y=Math.max(0,Math.min(1-b.h,oy+dy));
-        }else{
-          b.w=Math.max(0.08,Math.min(1-b.x,ow+dx));
-          b.h=Math.max(0.06,Math.min(1-b.y,oh+dy));
-        }
-        box.style.left=(b.x*100)+"%";
-        box.style.top=(b.y*100)+"%";
-        box.style.width=(b.w*100)+"%";
-        box.style.height=(b.h*100)+"%";
-      };
-      const onUp=()=>{
-        window.removeEventListener("pointermove",onMove);
-        window.removeEventListener("pointerup",onUp);
-      };
-      window.addEventListener("pointermove",onMove);
-      window.addEventListener("pointerup",onUp);
-    };
-
-    box.onpointerdown=e=>startDrag(e,"move");
-    rsz.onpointerdown=e=>startDrag(e,"resize");
-
-    box.append(del,rsz);
-    return box;
-  }));
-}
-
-$("blurBtn").onclick=()=>{
-  const opening=$("blurPanel").hidden;
-  $("bgmPanel").hidden=true;
-  $("blurPanel").hidden=!opening;
-  if(opening&&!blurBoxes.length){
-    blurBoxes.push({x:0.12,y:0.15,w:0.42,h:0.14});
-  }
-  renderBlurBoxes();
-};
-$("addBlur").onclick=()=>{
-  const off=(blurBoxes.length*0.05)%0.3;
-  blurBoxes.push({x:0.12+off,y:0.15+off,w:0.42,h:0.14});
-  renderBlurBoxes();
-};
-$("clearBlur").onclick=()=>{blurBoxes=[];renderBlurBoxes()};
-$("doneBlur").onclick=()=>{$("blurPanel").hidden=true;renderBlurBoxes()};
-
-$("bgmBtn").onclick=()=>{
-  const opening=$("bgmPanel").hidden;
-  $("blurPanel").hidden=true;
-  $("bgmPanel").hidden=!opening;
-  $("bgmBtn").classList.toggle("on",Boolean(bgmBuf)||!$("bgmPanel").hidden);
-};
-$("pickBgm").onclick=()=>openFilePicker($("bgmf"),"audio/*");
-$("bgmf").onchange=async e=>{
-  const f=e.target.files[0];
-  e.target.value="";
-  if(!f)return;
-  try{
-    say("Loading background music...");
-    const a=await audio();
-    bgmBuf=await a.decodeAudioData(await f.arrayBuffer());
-    bgmTitle=f.name;
-    $("bgmName").textContent=f.name;
-    $("bgmBtn").classList.add("on");
-    say(`Music loaded: ${f.name}`);
-  }catch{
-    say("Could not decode that audio file.");
-  }
-};
-$("clearBgm").onclick=()=>{
-  bgmBuf=null;
-  bgmTitle="";
-  $("bgmName").textContent="No background music";
-  $("bgmBtn").classList.toggle("on",!$("bgmPanel").hidden);
-};
-$("doneBgm").onclick=()=>{
-  $("bgmPanel").hidden=true;
-  $("bgmBtn").classList.toggle("on",Boolean(bgmBuf));
-};
-
-// License registry + 5-click YEOM BROS Admin Console (PIN 2026)
-const ADMIN_PIN="2026";
-const LIC_DB_KEY="voicedub_licenses_v1";
-const LIC_SESSION_KEY="voicedub_active_session_v1";
-const LIC_REVOKED_KEY="voicedub_revoked_keys_v1";
-
-let adminClicks=0,adminTimer=null,lastGeneratedKey="",adminUnlocked=false;
-
-function loadLicDb(){
-  try{
-    const raw=store.get(LIC_DB_KEY,"[]");
-    const arr=JSON.parse(raw);
-    return Array.isArray(arr)?arr:[];
-  }catch{return []}
-}
-function saveLicDb(arr){
-  store.set(LIC_DB_KEY,JSON.stringify(arr));
-}
-function loadRevokedKeys(){
-  try{
-    const raw=store.get(LIC_REVOKED_KEY,"[]");
-    const arr=JSON.parse(raw);
-    return Array.isArray(arr)?arr:[];
-  }catch{return []}
-}
-function saveRevokedKeys(arr){
-  store.set(LIC_REVOKED_KEY,JSON.stringify([...new Set(arr)]));
-}
-function getActiveSession(){
-  try{
-    const raw=store.get(LIC_SESSION_KEY,"");
-    if(!raw)return null;
-    const obj=JSON.parse(raw);
-    return (obj&&obj.userId&&obj.key)?obj:null;
-  }catch{return null}
-}
-function setActiveSession(obj){
-  if(obj)store.set(LIC_SESSION_KEY,JSON.stringify(obj));
-  else store.set(LIC_SESSION_KEY,"");
-}
-
-function encodeLicPayload(obj){
-  const jsonStr=JSON.stringify(obj);
-  const bytes=new TextEncoder().encode(jsonStr);
-  let bin="";
-  for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-}
-function decodeLicPayload(part){
-  if(!part)return null;
-  let b64=part.replace(/-/g,"+").replace(/_/g,"/");
-  while(b64.length%4)b64+="=";
-  const bin=atob(b64);
-  const bytes=new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-  const jsonStr=new TextDecoder().decode(bytes);
-  return JSON.parse(jsonStr);
-}
-
-function checksumCode(inputStr){
-  let h=2166136261;
-  for(let i=0;i<inputStr.length;i++){
-    h^=inputStr.charCodeAt(i);
-    h=Math.imul(h,16777619);
-  }
-  return (h>>>0).toString(36).toUpperCase().padStart(6,"0").slice(-6);
-}
-
-function normalizeUserId(rawId){
-  return String(rawId||"").trim().toUpperCase().replace(/[^A-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,24);
-}
-
-function makeUserKey(userId,label,days){
-  if(!adminUnlocked)throw new Error("Admin access required");
-  const cleanId=normalizeUserId(userId);
-  if(!cleanId)throw new Error("User ID is required");
-  const cleanLabel=String(label||cleanId).trim().slice(0,30)||cleanId;
-  let rand="";
-  if(window.crypto&&crypto.getRandomValues){
-    rand=Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>b.toString(36).toUpperCase().padStart(2,"0")).join("").slice(0,6);
-  }else{
-    rand=Math.random().toString(36).toUpperCase().slice(2,8).padEnd(6,"X");
-  }
-  const exp=Number(days)>0?(Date.now()+Number(days)*86400000):0;
-  const ts=Date.now();
-  const payloadObj={id:cleanId,u:cleanLabel,exp,ts,r:rand};
-  const payload=encodeLicPayload(payloadObj);
-  const sig=checksumCode(`${cleanId}|${exp}|${ts}|${rand}`);
-  return `VD-${cleanId}-${rand}-${payload}.${sig}`;
-}
-
-function validateLicenseEntry(userIdInput, keyInput){
-  const uid=normalizeUserId(userIdInput);
-  const key=String(keyInput||"").trim();
-  if(!uid)return {ok:false,reason:"Enter your User ID."};
-  if(!key)return {ok:false,reason:"Paste your license key."};
-
-  const revoked=loadRevokedKeys();
-  if(revoked.includes(key))return {ok:false,reason:"This license key was revoked by Admin. Contact Admin for a new key."};
-
-  const parts=key.split("-");
-  if(parts.length<4||parts[0]!=="VD")return {ok:false,reason:"Invalid license key format."};
-  const rest=parts.slice(3).join("-");
-  const dotIdx=rest.lastIndexOf(".");
-  if(dotIdx<0)return {ok:false,reason:"Malformed license key signature."};
-  const payloadPart=rest.slice(0,dotIdx);
-  const sigPart=rest.slice(dotIdx+1).toUpperCase();
-
-  let data=null;
-  try{data=decodeLicPayload(payloadPart)}catch{return {ok:false,reason:"Corrupted license key data."}}
-  if(!data||!data.id||!data.ts)return {ok:false,reason:"Invalid license payload."};
-
-  const expectedSig=checksumCode(`${data.id}|${data.exp||0}|${data.ts}|${data.r||""}`);
-  if(sigPart!==expectedSig)return {ok:false,reason:"License key signature mismatch."};
-
-  if(normalizeUserId(data.id)!==uid){
-    return {ok:false,reason:`This key belongs to User ID "${data.id}", not "${uid}".`};
-  }
-
-  if(Number(data.exp)>0&&Date.now()>Number(data.exp)){
-    return {ok:false,reason:"This license key has expired."};
-  }
-
-  // Check against Admin registry if present
-  const db=loadLicDb();
-  const rec=db.find(x=>normalizeUserId(x.userId)===uid);
-  if(rec){
-    if(rec.revoked||rec.key!==key){
-      return {ok:false,reason:"Your User ID license was removed or replaced by Admin. Re-login with a valid key."};
-    }
-  }
-
-  return {ok:true,userId:uid,label:data.u||uid,exp:Number(data.exp)||0,key};
-}
-
-function isCurrentUserAuthorized(){
-  const sess=getActiveSession();
-  if(!sess)return {ok:false,reason:"Paste your license key and User ID to unlock VoiceDub Studio."};
-  const check=validateLicenseEntry(sess.userId,sess.key);
-  if(!check.ok){
-    setActiveSession(null);
-    return check;
-  }
-  return check;
-}
-
-function showLicenseGate(reasonText){
-  const sess=getActiveSession();
-  if(sess&&sess.userId&&!$("licUserId").value)$("licUserId").value=sess.userId;
-  $("licStatusMsg").textContent=reasonText||"Paste your license key first before using the app.";
-  openDlg($("licGate"));
-}
-
-function enforceLicenseOrGate(reasonText){
-  const st=isCurrentUserAuthorized();
-  if(st.ok){
-    closeDlg($("licGate"));
-    return true;
-  }
-  showLicenseGate(reasonText||st.reason);
-  return false;
-}
-
-function renderSavedUsers(){
-  const db=loadLicDb();
-  const active=getActiveSession();
-  $("savedUsersCount").textContent=String(db.length);
-  if(!db.length){
-    $("savedUsersList").replaceChildren(Object.assign(document.createElement("small"),{
-      textContent:"No saved User IDs yet. Enter a User ID above and generate a key.",
-      style:"margin-top:8px"
-    }));
-    return;
-  }
-  $("savedUsersList").replaceChildren(...db.map(item=>{
-    const row=document.createElement("div");
-    row.className="licRow";
-
-    const info=document.createElement("div");
-    const isLoggedIn=Boolean(active&&normalizeUserId(active.userId)===normalizeUserId(item.userId)&&active.key===item.key);
-    const expLabel=item.exp>0?("Exp: "+new Date(item.exp).toLocaleDateString()):"Lifetime";
-    const titleEl=document.createElement("b");
-    titleEl.textContent=`ID: ${item.userId} (${item.label||item.userId})`;
-    const subEl=document.createElement("small");
-    subEl.textContent=`${expLabel} · ${isLoggedIn?"Active session":"Not logged in"} · Key: ${item.key.slice(0,18)}...`;
-    info.append(titleEl,subEl);
-
-    const delBtn=document.createElement("button");
-    delBtn.type="button";
-    delBtn.className="danger";
-    delBtn.style.padding="7px 11px";
-    delBtn.style.fontSize="12px";
-    delBtn.textContent="🗑 Remove";
-    delBtn.onclick=()=>{
-      if(!adminUnlocked)return alert("Admin only");
-      if(!confirm(`Remove User ID "${item.userId}"? They will be logged out and must enter a key again.`))return;
-      const nextDb=loadLicDb().filter(u=>u.userId!==item.userId);
-      saveLicDb(nextDb);
-      const rev=loadRevokedKeys();
-      if(item.key)rev.push(item.key);
-      saveRevokedKeys(rev);
-
-      const curSess=getActiveSession();
-      if(curSess&&(normalizeUserId(curSess.userId)===normalizeUserId(item.userId)||curSess.key===item.key)){
-        setActiveSession(null);
-      }
-
-      renderSavedUsers();
-      updateStorageInfo();
-      $("adminStatus").textContent=`Removed User ID "${item.userId}". User must log in with a key again.`;
-
-      if(!getActiveSession()){
-        closeDlg($("set"));
-        showLicenseGate(`User ID "${item.userId}" was removed by Admin. Enter a valid key again to use the app.`);
-      }
-    };
-
-    row.append(info,delBtn);
-    return row;
-  }));
-}
-
-$("licActivateBtn").onclick=()=>{
-  const uid=$("licUserId").value;
-  const key=$("licKeyInput").value;
-  const res=validateLicenseEntry(uid,key);
-  if(!res.ok){
-    $("licStatusMsg").textContent="❌ "+res.reason;
-    return;
-  }
-  setActiveSession({userId:res.userId,label:res.label,key:res.key,activatedAt:Date.now()});
-  $("licStatusMsg").textContent="";
-  $("licKeyInput").value="";
-  closeDlg($("licGate"));
-  say(`License active for User ID: ${res.userId}`);
-};
-
-function unlockAdminByYeomBros(){
-  adminClicks++;
-  clearTimeout(adminTimer);
-  adminTimer=setTimeout(()=>{adminClicks=0},2000);
-  if(adminClicks>=5){
-    adminClicks=0;
-    const pin=prompt("Admin PIN:");
-    if(pin===ADMIN_PIN){
-      adminUnlocked=true;
-      $("adminCard").hidden=false;
-      renderSavedUsers();
-      closeDlg($("licGate"));
-      openDlg($("set"));
-    }else if(pin!==null){
-      alert("Incorrect PIN");
-    }
-  }
-}
-$("adminTrigger").onclick=unlockAdminByYeomBros;
-$("licAdminTrigger").onclick=unlockAdminByYeomBros;
-
-$("genUserKey").onclick=()=>{
-  if(!adminUnlocked)return alert("Admin only");
-  try{
-    const rawId=$("userIdInput").value;
-    const cleanId=normalizeUserId(rawId);
-    if(!cleanId){
-      $("adminStatus").textContent="❌ Please enter a User ID first before generating a key.";
-      $("userIdInput").focus();
-      return;
-    }
-    const label=$("userLabel").value.trim()||cleanId;
-    const days=Number($("userDays").value||30);
-    const key=makeUserKey(cleanId,label,days);
-    const exp=days>0?(Date.now()+days*86400000):0;
-
-    // Unrevoke if re-issuing for same ID
-    const rev=loadRevokedKeys().filter(k=>k!==key);
-    saveRevokedKeys(rev);
-
-    const db=loadLicDb().filter(u=>normalizeUserId(u.userId)!==cleanId);
-    db.unshift({userId:cleanId,label,exp,key,createdAt:Date.now()});
-    saveLicDb(db);
-
-    lastGeneratedKey=key;
-    const expText=days>0?`Expires in ${days} day(s)`:"Lifetime";
-    $("generatedKeyBox").hidden=false;
-    $("generatedKeyBox").textContent=`User ID: ${cleanId}
-Name: ${label} (${expText})
-Key: ${key}`;
-    $("copyUserKey").hidden=false;
-    $("adminStatus").textContent=`Generated & saved key for User ID "${cleanId}".`;
-    renderSavedUsers();
-    updateStorageInfo();
-  }catch(e){
-    $("adminStatus").textContent="❌ "+e.message;
-  }
-};
-
-$("copyUserKey").onclick=async()=>{
-  if(!adminUnlocked||!lastGeneratedKey)return;
-  try{
-    await navigator.clipboard.writeText(lastGeneratedKey);
-    $("adminStatus").textContent="Key copied ✔";
-  }catch{
-    prompt("Copy key:",lastGeneratedKey);
-  }
-};
-
-$("lockAdmin").onclick=()=>{
-  adminUnlocked=false;
-  lastGeneratedKey="";
-  $("generatedKeyBox").hidden=true;
-  $("copyUserKey").hidden=true;
-  $("adminCard").hidden=true;
-  if(!isCurrentUserAuthorized().ok){
-    closeDlg($("set"));
-    showLicenseGate("Paste your license key and User ID to continue.");
-  }
-};
-
-async function updateStorageInfo(){
-  let lsBytes=0;
-  try{
-    for(let i=0;i<localStorage.length;i++){
-      const k=localStorage.key(i);
-      lsBytes+=(k.length+(localStorage.getItem(k)||"").length)*2;
-    }
-  }catch{}
-  let quotaTxt=`Settings: ${(lsBytes/1024).toFixed(1)} KB`;
-  if(navigator.storage&&navigator.storage.estimate){
-    try{
-      const est=await navigator.storage.estimate();
-      if(est.usage!==undefined)quotaTxt+=` · Cache/Total: ${(est.usage/1048576).toFixed(2)} MB`;
-    }catch{}
-  }
-  $("storageInfo").textContent=quotaTxt;
-}
-$("refreshStorage").onclick=updateStorageInfo;
-$("clearStorage").onclick=async()=>{
-  if(!confirm("Clear all saved API keys, server URLs, settings, and offline cache?"))return;
-  try{localStorage.clear()}catch{}
-  try{sessionStorage.clear()}catch{}
-  if("caches" in window){
-    try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch{}
-  }
-  if("serviceWorker" in navigator){
-    try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()))}catch{}
-  }
-  alert("Storage & cache cleared. Reloading app...");
-  location.reload();
-};
-
-function server(){
-  let raw=$("server").value.trim().replace(/\/+$/,"");
-  if(!raw)return "";
-  if(!/^https?:\/\//i.test(raw))raw="https://"+raw;
-  return raw;
-}
+const server=()=>$("server").value.trim().replace(/\/+$/,"");
 $("test").onclick=async()=>{$("tested").textContent="Testing... a sleeping server can take a minute";
-  try{const base=server();if(!base)throw new Error("Enter a voice server URL first");
-    const r=await fetch(base+"/tts?voice=km-KH-SreymomNeural&text="+encodeURIComponent("សួស្តី"),{signal:AbortSignal.timeout(90000)});
-    if(!r.ok)throw new Error(r.status+" "+await r.text());
-    const blob=await r.blob();
-    if(!blob.size)throw new Error("Server returned empty audio");
-    await new Audio(URL.createObjectURL(blob)).play();
-    $("tested").textContent="✅ Voice server works";}
+  try{const r=await fetch(server()+"/tts?voice=km-KH-SreymomNeural&text="+encodeURIComponent("សួស្តី"));
+    if(!r.ok)throw new Error(r.status+" "+await r.text());new Audio(URL.createObjectURL(await r.blob())).play();$("tested").textContent="✅ Voice server works"}
   catch(e){$("tested").textContent="❌ "+e.message}};
-document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>{updateStorageInfo();openDlg($("set"))});
-
+document.querySelectorAll(".gear").forEach(b=>b.onclick=()=>$("set").showModal());
+let stopped=false,sound=null,file=null,lines=[],ctx=null,busy=false,session=null;
 const v=$("v"),say=t=>$("msg").textContent=t;
 const secs=t=>String(t).trim().split(/\s/)[0].replace(",",".").split(":").reduce((a,x)=>a*60+Number(x),0);
-const parse=text=>text.replace(/^\uFEFF/,"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
+const parse=text=>text.replace(/^﻿/,"").replace(/\r/g,"").split(/\n\s*\n/).map(b=>{
   const r=b.split("\n"),i=r.findIndex(x=>x.includes("-->"));if(i<0)return null;
   const [a,z]=r[i].split("-->");
-  return {start:secs(a),end:secs(z),src:r.slice(i+1).join(" ").replace(/<[^>]+>/g,"").trim(),out:"",locked:false};
+  return {start:secs(a),end:secs(z),src:r.slice(i+1).join(" ").replace(/<[^>]+>/g,"").trim(),out:""};
 }).filter(l=>l&&l.src);
 const stamp=s=>{const ms=Math.round(s*1000),p=(n,w=2)=>String(n).padStart(w,"0");
   return `${p(Math.floor(ms/3600000))}:${p(Math.floor(ms/60000)%60)}:${p(Math.floor(ms/1000)%60)},${p(ms%1000,3)}`};
@@ -886,7 +164,7 @@ function update(){
   $("trn").textContent=`${tr}/${n}`;$("genn").textContent=sel?`${sel}/${n} selected`:`${vo}/${n}`;$("expn").textContent=vo?vo+" voiced":"";
 }
 $("more").onclick=()=>{showStart=!showStart;update()};
-const late=l=>l.buf&&l.room&&l.buf.duration>l.room*1.15;
+const late=l=>l.buf&&l.buf.duration>l.room*1.15;
 const lineVoice=l=>l.g===undefined?$("voice").value:LANGS[$("to").value][1][l.g];
 const isMale=l=>LANGS[$("to").value][1].indexOf(lineVoice(l))===1;
 function render(){
@@ -895,96 +173,100 @@ function render(){
     const d=el("div",{className:"line"+(l.sel?" sel":"")}),head=el("div",{className:"head"});
     const box=el("input",{type:"checkbox",checked:!!l.sel,disabled:busy,ariaLabel:"Select line "+(i+1)});
     box.onchange=()=>{l.sel=box.checked;render()};
-    const sex=el("button",{type:"button",textContent:isMale(l)?"♂ Male":"♀ Female",disabled:busy});
+    const sex=el("button",{textContent:isMale(l)?"♂ Male":"♀ Female",disabled:busy});
     sex.onclick=()=>{l.g=isMale(l)?0:1;l.buf=null;render()};
-    const isLocked=Boolean(l.locked&&l.buf);
-    const pen=el("button",{type:"button",textContent:"🖋️",disabled:busy,title:isLocked?"Edit line text":"Save line text",ariaLabel:isLocked?"Edit line text":"Save line text"});
-    const act=el("button",{type:"button",textContent:l.buf?"▶":"🎤",disabled:busy||!l.out,ariaLabel:l.buf?"Play line":"Create voice"});
+    const locked=Boolean(l.locked&&l.buf);
+    const pen=el("button",{type:"button",textContent:"🖋️",disabled:busy,title:locked?"Edit line text":"Save line text",ariaLabel:locked?"Edit line text":"Save line text"});
+    const act=el("button",{textContent:l.buf?"▶":"🎤",disabled:busy||!l.out,ariaLabel:l.buf?"Play line":"Create voice"});
     act.onclick=()=>l.buf?playLine(l):generate([i]);
     head.append(box,el("small",{textContent:`#${i+1} ${stamp(l.start).slice(3,8)} → ${stamp(l.end).slice(3,8)}`}));
     if(late(l))head.append(el("span",{className:"delay",textContent:"delay"}));
     head.append(sex,pen,act);
-    const t=el("textarea",{value:l.out,placeholder:"Translation",disabled:busy,readOnly:isLocked,className:isLocked?"locked":""});
+    const t=el("textarea",{value:l.out,placeholder:"Translation",disabled:busy,readOnly:locked,className:locked?"locked":""});
     pen.onclick=()=>{
-      if(t.readOnly){
-        l.locked=false;
-        t.readOnly=false;
-        t.classList.remove("locked");
-        t.focus();
-        t.setSelectionRange(t.value.length,t.value.length);
-        say(`Editing line #${i+1}...`);
-      }else{
-        l.out=t.value;
-        l.locked=Boolean(l.buf);
-        t.readOnly=l.locked;
-        t.classList.toggle("locked",l.locked);
-        say(`Line #${i+1} text saved.`);
-        update();
-      }
+      if(t.readOnly){l.locked=false;t.readOnly=false;t.classList.remove("locked");t.focus();t.setSelectionRange(t.value.length,t.value.length);say(`Editing line #${i+1}...`)}
+      else{l.out=t.value;l.locked=Boolean(l.buf);t.readOnly=l.locked;t.classList.toggle("locked",l.locked);say(`Line #${i+1} text saved.`);update()}
     };
-    t.oninput=()=>{l.out=t.value;l.buf=null;l.locked=false;t.readOnly=false;t.classList.remove("locked");act.textContent="🎤";act.disabled=!l.out;act.onclick=()=>generate([i]);update()};
+    t.oninput=()=>{l.out=t.value;l.buf=null;l.locked=false;act.textContent="🎤";act.disabled=!l.out;act.onclick=()=>generate([i]);update()};
     d.append(head,el("small",{textContent:l.src}),t);return d;
   }));update();
 }
-async function playLine(l){
-  const a=await audio();
-  const n=a.createBufferSource();
-  n.buffer=l.buf;
-  n.connect(a.destination);
-  n.start();
-}
+function playLine(l){const a=audio(),n=a.createBufferSource();n.buffer=l.buf;n.connect(a.destination);n.start()}
 $("all").onchange=()=>{lines.forEach(l=>l.sel=$("all").checked);render()};
-
-function handleVideoFile(f){
-  if(!f)return;
-  file=f;
-  sound=null;
-  lines.forEach(l=>{l.buf=null;l.locked=false});
-  if(v.src&&v.src.startsWith("blob:"))URL.revokeObjectURL(v.src);
-  v.src=URL.createObjectURL(f);
-  $("vn").textContent=$("title").textContent=f.name;
-  $("s1").classList.add("ok");
-  $("open").disabled=false;
-  say("Video ready. Tap → Open editor.");
-}
-$("vf").onchange=e=>{
-  const f=e.target.files&&e.target.files[0];
-  handleVideoFile(f);
-};
-
-async function handleSubtitleFile(f){
-  if(!f)return;
-  const p=parse(await f.text());
+$("vf").onchange=e=>{const f=e.target.files[0];if(!f)return;file=f;sound=null;if($("automute").checked)setMute(true);lines.forEach(l=>l.buf=null);
+  URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);$("vn").textContent=$("title").textContent=f.name;$("s1").classList.add("ok");$("open").disabled=false;say("Video ready.")};
+async function loadSubs(e){const f=e.target.files[0];if(!f)return;const p=parse(await f.text());e.target.value="";
   if(!p.length)return say("No subtitle lines found in that file");
-  lines=p;
-  $("sn").textContent=f.name;
-  $("s2").classList.add("ok");
-  render();
-  say(p.length+" lines loaded");
-}
-$("sf").onchange=async e=>{
-  const f=e.target.files&&e.target.files[0];
-  e.target.value="";
-  await handleSubtitleFile(f);
-};
-$("imp").onclick=()=>openFilePicker($("sf"),".srt,.vtt");
-
-$("paste").onclick=()=>{$("perr").textContent="";openDlg($("pd"))};
-$("pcancel").onclick=()=>closeDlg($("pd"));
+  lines=p;$("sn").textContent=f.name;$("s2").classList.add("ok");render();say(p.length+" lines loaded")}
+$("sf").onchange=loadSubs;$("imp").onclick=()=>$("sf").click();
+$("paste").onclick=()=>{$("perr").textContent="";$("pd").showModal()};
+$("pcancel").onclick=()=>$("pd").close();
 $("puse").onclick=()=>{
   const p=parse($("ptext").value);
   if(!p.length){$("perr").textContent="No subtitle lines found. Each line needs a time like 00:00:01,000 --> 00:00:03,000";return}
   if($("pdone").checked)p.forEach(l=>l.out=l.src);
-  lines=p;showStart=false;$("ptext").value="";closeDlg($("pd"));render();say(p.length+" lines pasted. Next: tap "+($("pdone").checked?"Generate.":"Translate."));
+  lines=p;showStart=false;$("ptext").value="";$("pd").close();render();say(p.length+" lines pasted. Next: tap "+($("pdone").checked?"Generate.":"Translate."));
 };
-function show(ed){$("home").hidden=ed;$("editor").hidden=!ed;$("bar").hidden=!ed;if(!ed)halt()}
-$("open").onclick=()=>{if(!enforceLicenseOrGate())return;show(true);render()};$("back").onclick=()=>{if(!busy)show(false)};
+muteUI();
+const boxes=[];let strength=Number(store.get("blur","50")),bedit=false,music=null;
+const blurPx=()=>strength*.3;
+function fitOv(){
+  const o=$("ov"),r=v.getBoundingClientRect(),st=$("stage").getBoundingClientRect();let w=r.width,h=r.height;
+  if(v.videoWidth&&w&&h){const ar=v.videoWidth/v.videoHeight;if(w/h>ar)w=h*ar;else h=w/ar}
+  Object.assign(o.style,{left:(r.left-st.left+(r.width-w)/2)+"px",top:(r.top-st.top+(r.height-h)/2)+"px",width:w+"px",height:h+"px"});
+}
+function drawBoxes(){
+  fitOv();$("ov").style.setProperty("--bl",blurPx()+"px");
+  $("bcount").textContent=boxes.length+" Blur boxes";$("bstr").textContent=strength;$("bs").value=strength;
+  $("ov").replaceChildren(...boxes.map((b,i)=>{
+    const d=document.createElement("div");d.className="bx"+(bedit?" edit":"");
+    Object.assign(d.style,{left:b.x*100+"%",top:b.y*100+"%",width:b.w*100+"%",height:b.h*100+"%"});
+    if(!bedit)return d;
+    const W=()=>$("ov").getBoundingClientRect(),clamp=(n,a,z)=>Math.min(z,Math.max(a,n));
+    const drag=(el,fn)=>{el.onpointerdown=e=>{e.stopPropagation();el.setPointerCapture(e.pointerId);const w=W(),sx=e.clientX,sy=e.clientY,o={...b};
+      el.onpointermove=m=>{fn(o,(m.clientX-sx)/w.width,(m.clientY-sy)/w.height);drawBoxesLight(d,b)};el.onpointerup=()=>{el.onpointermove=null;drawBoxes()}}};
+    drag(d,(o,dx,dy)=>{b.x=clamp(o.x+dx,0,1-b.w);b.y=clamp(o.y+dy,0,1-b.h)});
+    const x=document.createElement("div");x.className="h x";x.textContent="✕";x.onpointerdown=e=>{e.stopPropagation();boxes.splice(i,1);drawBoxes()};
+    const r=document.createElement("div");r.className="h r";r.textContent="⤡";drag(r,(o,dx,dy)=>{b.w=clamp(o.w+dx,.04,1-b.x);b.h=clamp(o.h+dy,.04,1-b.y)});
+    d.append(x,r);return d;
+  }));
+}
+function drawBoxesLight(d,b){Object.assign(d.style,{left:b.x*100+"%",top:b.y*100+"%",width:b.w*100+"%",height:b.h*100+"%"})}
+function setBlurEdit(on){bedit=on;$("blurbar").hidden=!on;$("blurBtn").classList.toggle("main",on||boxes.length>0);
+  if(on&&!boxes.length)boxes.push({x:.05,y:.05,w:.3,h:.15});drawBoxes()}
+$("blurBtn").onclick=()=>setBlurEdit(!bedit);
+$("badd").onclick=()=>{boxes.push({x:.1+.03*boxes.length%.3,y:.1+.03*boxes.length%.3,w:.3,h:.15});drawBoxes()};
+$("bclear").onclick=()=>{boxes.length=0;drawBoxes()};
+$("bdone").onclick=()=>setBlurEdit(false);
+$("bs").oninput=()=>{strength=Number($("bs").value);store.set("blur",String(strength));drawBoxes()};
+v.addEventListener("loadedmetadata",drawBoxes);addEventListener("resize",drawBoxes);
+new ResizeObserver(drawBoxes).observe($("stage"));
+// blur a region of a frame; used by export
+function paintBlur(g,src,cw,ch,px){
+  for(const b of boxes){
+    const x=b.x*cw,y=b.y*ch,w=b.w*cw,h=b.h*ch;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+    if("filter" in g){g.filter=`blur(${px}px)`;g.drawImage(src,0,0,cw,ch)}
+    else{const t=document.createElement("canvas"),k=Math.max(2,px*1.5);t.width=Math.max(1,w/k);t.height=Math.max(1,h/k);
+      t.getContext("2d").drawImage(src,x,y,w,h,0,0,t.width,t.height);g.imageSmoothingEnabled=false;g.drawImage(t,0,0,t.width,t.height,x,y,w,h)}
+    g.restore();
+  }
+}
+// background music
+$("musicBtn").onclick=()=>$("md").showModal();
+const mvol=()=>Number($("mv").value);
+function musicUI(){$("mn").textContent=music?music.name:"No music selected";$("mvv").textContent=Math.round(mvol()*100)+"%";$("musicBtn").classList.toggle("main",!!music)}
+$("mf").onchange=e=>{const f=e.target.files[0];if(f){music=f;musicUI()}};
+$("mv").oninput=()=>{store.set("mvol",$("mv").value);musicUI()};$("mv").value=store.get("mvol","0.3");
+$("mclear").onclick=()=>{music=null;$("mf").value="";musicUI()};
+musicUI();
+function show(ed){$("home").hidden=ed;$("editor").hidden=!ed;if(ed)setTimeout(drawBoxes,50);$("bar").hidden=!ed;if(!ed)halt()}
+$("open").onclick=()=>{show(true);render()};$("back").onclick=()=>{if(!busy)show(false)};
 $("reset").onclick=()=>location.reload();
 
 let keyAt=0;
 async function gemini(body){
   const keys=$("keys").value.split(/[\s,]+/).filter(Boolean);
-  if(!keys.length){openDlg($("set"));throw new Error("Add a Gemini API key in Settings")}
+  if(!keys.length){$("set").showModal();throw new Error("Add a Gemini API key in Settings")}
   let fail="";
   for(let n=0;n<keys.length;n++){
     const i=(keyAt+n)%keys.length;say(`Transcribing with key ${i+1}/${keys.length}...`);
@@ -1004,40 +286,35 @@ function json(j){
   if(a<0||z<a)throw new Error("The service did not return a list. Try again.");
   return JSON.parse(t.slice(a,z+1));
 }
+// free translation, with a backup service
 async function translate(text,from,to){
   try{const r=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`);
     if(!r.ok)throw 0;return (await r.json())[0].map(x=>x[0]).join("")}
   catch{const r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`),j=await r.json();
     if(Number(j.responseStatus)!==200)throw new Error("Translation services failed. Try again later.");return j.responseData.translatedText}
 }
-async function trim(b){
-  const aCtx=await audio();
+// cut the silence Edge adds, so timing is measured on speech only
+function trim(b){
   const d=b.getChannelData(0);let a=0,z=d.length-1;
   while(a<z&&Math.abs(d[a])<.004)a++;while(z>a&&Math.abs(d[z])<.004)z--;
   a=Math.max(0,a-Math.round(b.sampleRate*.03));z=Math.min(d.length,z+Math.round(b.sampleRate*.08));
-  const out=aCtx.createBuffer(1,Math.max(1,z-a),b.sampleRate);out.copyToChannel(d.slice(a,z),0);return out;
+  const out=audio().createBuffer(1,Math.max(1,z-a),b.sampleRate);out.copyToChannel(d.slice(a,z),0);return out;
 }
 async function edge(text,rate,voice){
   let fail;
-  const base=server();
   for(let n=0;n<3;n++){
-    try{
-      const r=await fetch(`${base}/tts?voice=${encodeURIComponent(voice)}&rate=${rate}&text=${encodeURIComponent(text)}`,{signal:AbortSignal.timeout(90000)});
-      if(!r.ok)throw new Error(r.status+" "+await r.text());
-      const arr=await r.arrayBuffer();
-      if(!arr.byteLength)throw new Error("Empty audio payload");
-      const aCtx=await audio();
-      const clip=await aCtx.decodeAudioData(arr.slice(0));
-      return $("cut").checked?await trim(clip):clip;
-    }catch(e){fail=e;await new Promise(f=>setTimeout(f,3000))}
+    try{const r=await fetch(`${server()}/tts?voice=${voice}&rate=${rate}&text=${encodeURIComponent(text)}`,{signal:AbortSignal.timeout(90000)});
+      if(!r.ok)throw new Error(r.status+" "+await r.text());const clip=await audio().decodeAudioData(await r.arrayBuffer());return $("cut").checked?trim(clip):clip}
+    catch(e){fail=e;await new Promise(f=>setTimeout(f,3000))}
   }
   throw new Error("Voice server: "+fail.message);
 }
+// speed up when too long for the gap, slow down when much shorter than the original line
 async function voiceLine(i){
   const l=lines[i],next=lines[i+1]?.start??(v.duration||l.end),room=Math.max(.4,next-l.start),spoken=Math.min(room,Math.max(.4,l.end-l.start));
-  const voice=lineVoice(l);let buf=await edge(l.out.trim(),0,voice),rate=0;
+  const voice=lineVoice(l);let buf=await edge(l.out,0,voice),rate=0;
   const target=buf.duration>room?room:buf.duration<spoken*.9?spoken:0;
-  if(target){rate=Math.round(Math.max(-30,Math.min(80,(buf.duration/target-1)*100)));if(rate)buf=await edge(l.out.trim(),rate,voice)}
+  if(target){rate=Math.round(Math.max(-30,Math.min(80,(buf.duration/target-1)*100)));if(rate)buf=await edge(l.out,rate,voice)}
   l.buf=buf;l.fit=rate;l.room=room;l.locked=true;
 }
 function wav(data,rate){
@@ -1047,31 +324,47 @@ function wav(data,rate){
   data.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Uint8Array(b.buffer);
 }
 const b64=u=>new Promise(f=>{const r=new FileReader();r.onload=()=>f(r.result.split(",")[1]);r.readAsDataURL(new Blob([u]))});
-async function audio(){
-  ctx||=new (window.AudioContext||window.webkitAudioContext)();
-  if(ctx.state==="suspended")await ctx.resume();
-  return ctx;
-}
+const audio=()=>{ctx||=new AudioContext();ctx.resume();return ctx};
 async function task(fn){
-  if(!enforceLicenseOrGate())return;
   if(busy)return;halt();busy=true;
-  const els=[...document.querySelectorAll("#bar button,#more,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear,.quickMode,#blurBtn,#bgmBtn")];els.forEach(e=>e.disabled=true);
+  const els=[...document.querySelectorAll("#bar button,#more,#play,#back,#from,#to,#all,#list textarea,#list input,#list button,.gear")];els.forEach(e=>e.disabled=true);
   try{await fn()}catch(err){say("Error: "+err.message)}
   busy=false;els.forEach(e=>e.disabled=false);render();
 }
 async function extract(){
+  if(v.duration>420)throw new Error("Use a video under 7 minutes");
   say("Extracting audio from video...");
   let full;
-  const aCtx=await audio();
-  try{full=await aCtx.decodeAudioData(await file.arrayBuffer())}
+  try{full=await audio().decodeAudioData(await file.arrayBuffer())}
   catch{throw new Error("Cannot read the sound in this video. It may have no audio, or use a format this phone cannot open.")}
   const off=new OfflineAudioContext(1,Math.ceil(full.duration*16000),16000),n=off.createBufferSource();
   n.buffer=full;n.connect(off.destination);n.start();
   sound=wav((await off.startRendering()).getChannelData(0),16000);
 }
-function download(data,type,name){
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();
+// saving: chosen folder first, otherwise the Downloads folder
+let dirH=null,nativeFolder="";
+const hasNative=()=>typeof window.AndroidSave!=="undefined"&&typeof AndroidSave.chooseFolder==="function";
+const canPick=()=>hasNative()||typeof window.showDirectoryPicker==="function";
+const folderLabel=()=>dirH?dirH.name:nativeFolder;
+try{if(hasNative())nativeFolder=AndroidSave.folderName()||""}catch{}
+window.onFolder=n=>{nativeFolder=n||"";xdraw()};
+async function chooseFolder(){
+  if(hasNative()){AndroidSave.chooseFolder();return}
+  if(typeof window.showDirectoryPicker==="function"){try{dirH=await showDirectoryPicker({mode:"readwrite"})}catch{return}xdraw()}
 }
+async function saveFile(blob,name){
+  if(dirH){
+    try{const fh=await dirH.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return `Saved to ${dirH.name}/${name}`}
+    catch(e){say("Cannot write to that folder ("+e.message+"). Saving to Downloads instead.")}
+  }else if(nativeFolder&&hasNative()){
+    AndroidSave.start(name,blob.type.split(";")[0]);
+    for(let i=0;i<blob.size;i+=524286){const u=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(blob.slice(i,i+524286))});AndroidSave.chunk(u.substring(u.indexOf("base64,")+7))}
+    AndroidSave.finish();return `Saved to ${nativeFolder}/${name}`;
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  return `Saved ${name} to your Downloads folder`;
+}
+async function download(data,type,name){say(await saveFile(new Blob([data],{type}),name))}
 const srt=()=>lines.map((l,i)=>`${i+1}\n${stamp(l.start)} --> ${stamp(l.end)}\n${l.out||l.src}\n`).join("\n");
 $("saveAudio").onclick=()=>download(sound,"audio/wav","audio.wav");
 $("saveSrt").onclick=()=>download(srt(),"application/x-subrip",lines.some(l=>l.out)?"translated.srt":"original.srt");
@@ -1080,7 +373,7 @@ $("trans").onclick=()=>task(async()=>{
   if(!sound)await extract();
   const data=await b64(sound);
   const out=await gemini({model,input:[{type:"text",text:`Transcribe the ${$("from").value} speech. Reply with only a JSON array of {"start":seconds,"end":seconds,"text":string}, one short sentence per item.`},{type:"audio",data,mime_type:"audio/wav"}]});
-  lines=out.map(x=>({start:Number(x.start),end:Number(x.end),src:String(x.text),out:"",locked:false})).filter(l=>l.end>l.start);
+  lines=out.map(x=>({start:Number(x.start),end:Number(x.end),src:String(x.text),out:""})).filter(l=>l.end>l.start);
   if(!lines.length)throw new Error("No speech was found");
   render();say(`SRT ready: ${lines.length} lines. Next: tap Translate.`);
 });
@@ -1089,480 +382,109 @@ $("tr").onclick=()=>task(async()=>{
   const from=LANGS[$("from").value][0],to=LANGS[$("to").value][0];
   for(const [i,l] of lines.entries()){
     if(l.out)continue;say(`Translating ${i+1}/${lines.length}...`);
-    l.out=from===to?l.src:await translate(l.src,from,to);l.buf=null;l.locked=false;
+    l.out=from===to?l.src:await translate(l.src,from,to);l.buf=null;
   }
   render();say("Translated. Check the text, then tap Generate.");
 });
-$("to").onchange=()=>{voices();lines.forEach(l=>{l.out="";l.buf=null;l.locked=false});render()};
-$("from").onchange=()=>{lines.forEach(l=>{l.out="";l.buf=null;l.locked=false});render()};
+$("to").onchange=()=>{voices();lines.forEach(l=>{l.out="";l.buf=null});render()};
+$("from").onchange=()=>{lines.forEach(l=>{l.out="";l.buf=null});render()};
 function generate(which){
   return task(async()=>{
-    if(!which.length)throw new Error("Nothing to create. Tick lines or clear selection to generate unvoiced lines.");
-    if(!server()){openDlg($("set"));throw new Error("Add the voice server link in Settings")}
+    if(!which.length)throw new Error("Nothing to create. Tick lines to create them again.");
+    if(!server()){$("set").showModal();throw new Error("Add the voice server link in Settings")}
     stopped=false;$("prog").hidden=false;$("halt").disabled=false;$("pbar").max=which.length;
     let done=0;
     try{
       for(const i of which){
         if(stopped)break;
-        if(!lines[i]?.out?.trim())continue;
         $("pbar").value=done;$("pnum").textContent=`${done}/${which.length}`;say(`Creating voice for line ${i+1}...`);
         lines[i].buf=null;await voiceLine(i);done++;render();
       }
     }finally{$("prog").hidden=true}
     const long=lines.map((l,i)=>late(l)?i+1:0).filter(Boolean);
-    say(stopped?`Stopped after ${done} line(s).`:long.length?`Voice ready. Shorten the "delay" line(s): ${long.join(", ")}`:"Voice ready. Tap Play on video or Export video.");
+    say(stopped?`Stopped after ${done} line(s).`:long.length?`Voice ready. Shorten the "delay" line(s): ${long.join(", ")}`:"Voice ready. Tap Preview or Export video.");
   });
 }
 $("gen").onclick=()=>{
-  if(!lines.some(l=>l.out&&l.out.trim()))return say("Translate first");
+  if(!lines.some(l=>l.out))return say("Translate first");
   const chosen=lines.some(l=>l.sel);
-  generate(lines.map((l,i)=>l.out&&l.out.trim()&&(chosen?l.sel:!l.buf)?i:-1).filter(i=>i>=0));
+  generate(lines.map((l,i)=>l.out&&(chosen?l.sel:!l.buf)?i:-1).filter(i=>i>=0));
 };
 $("halt").onclick=()=>{stopped=true;$("halt").disabled=true;say("Stopping after this line...")};
-
 function halt(){
-  try{v.pause()}catch{}
-  if(!session)return;
-  const s=session;session=null;
-  clearInterval(s.timer);
-  s.nodes.forEach(n=>{try{n.stop()}catch{}});
-  cancelAnimationFrame(s.raf);
-  try{s.out.disconnect()}catch{}
-  v.onended=null;
-  v.onpause=null;
-  v.muted=false;
-  s.done?.();
+  v.pause();if(!session)return;const s=session;session=null;
+  s.nodes.forEach(n=>{try{n.stop()}catch{}});cancelAnimationFrame(s.raf);s.out.disconnect();v.onended=null;v.muted=muteOrig;s.done?.();
 }
-
-function scheduleNewAudios(aCtx, outNode, startOffset, totalDur){
-  const nodes=[];
-  const t0=aCtx.currentTime;
-  lines.forEach((l,i)=>{
-    if(!l.buf)return;
-    const delaySec=l.start-startOffset;
-    if(delaySec+l.buf.duration<=0)return;
-    const n=aCtx.createBufferSource();
-    const next=lines[i+1]?.start??totalDur;
-    n.buffer=l.buf;
-    n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
-    n.connect(outNode);
-    if(delaySec>=0){
-      n.start(t0+delaySec);
-    }else{
-      n.start(t0,Math.min(l.buf.duration,-delaySec));
-    }
-    nodes.push(n);
-  });
-  return nodes;
-}
-
-async function playVideoWithNewAudios(){
-  if((!lines.some(l=>l.buf)&&!bgmBuf)||syncingPlay||exporting)return;
-  syncingPlay=true;
-  try{
-    if(session){
-      const prev=session;session=null;
-      prev.nodes.forEach(n=>{try{n.stop()}catch{}});
-      cancelAnimationFrame(prev.raf);
-      try{prev.out.disconnect()}catch{}
-    }
-    const a=await audio();
-    const out=a.createGain();
-    out.connect(a.destination);
-    v.muted=$("autoMute").checked;
-    const maxLineEnd=lines.reduce((m,l)=>Math.max(m,Number(l.end)||0),0);
-    const totalDur=(Number.isFinite(v.duration)&&v.duration>0)?v.duration:maxLineEnd;
-    const offset=v.currentTime||0;
-    const nodes=scheduleNewAudios(a,out,offset,totalDur);
-    let bgmGain=null;
-    if(bgmBuf){
-      const bgmNode=a.createBufferSource();
-      bgmGain=a.createGain();
-      bgmNode.buffer=bgmBuf;
-      bgmNode.loop=true;
-      bgmGain.gain.value=Number($("bgmVol").value||25)/100;
-      bgmNode.connect(bgmGain).connect(out);
-      bgmNode.start(a.currentTime,offset%bgmBuf.duration);
-      nodes.push(bgmNode);
-    }
-    session={nodes,out,bgmGain,raf:0,timer:0,recording:false,done:null};
-    v.onended=()=>halt();
-    v.onpause=()=>{if(session&&!v.ended&&!exporting)halt()};
-    say("Playing video with new audio...");
-  }catch(e){
-    say("Error: "+e.message);
-  }finally{
-    syncingPlay=false;
+async function run(record,opt={}){
+  if(!lines.some(l=>l.buf))return say("Tap Generate first");
+  halt();const a=audio(),out=a.createGain(),s=session={nodes:[],out,raf:0};
+  let rec=null,chunks=[],canvas;
+  v.muted=true;v.currentTime=0;await new Promise(f=>setTimeout(f,300));
+  if(record){
+    canvas=document.createElement("canvas");const k=opt.scale||1;canvas.width=Math.round(v.videoWidth*k/2)*2;canvas.height=Math.round(v.videoHeight*k/2)*2;
+    const g=canvas.getContext("2d"),sc=canvas.width/($("ov").getBoundingClientRect().width||canvas.width),draw=()=>{g.drawImage(v,0,0,canvas.width,canvas.height);if(boxes.length&&opt.blur!==false)paintBlur(g,v,canvas.width,canvas.height,blurPx()*sc);s.raf=requestAnimationFrame(draw)};draw();
+    const dest=a.createMediaStreamDestination();out.connect(dest);
+    const stream=new MediaStream([...canvas.captureStream(30).getTracks(),...dest.stream.getTracks()]);
+    const mp4=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4"],web=["video/webm;codecs=vp9,opus","video/webm"],type=(opt.format==="webm"?[...web,...mp4]:[...mp4,...web]).find(t=>MediaRecorder.isTypeSupported(t));
+    rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:opt.bps||5e6});rec.ondataavailable=e=>chunks.push(e.data);
   }
+  out.connect(a.destination);
+  // original sound, quiet, under the new voice
+  try{const orig=await a.decodeAudioData(await file.arrayBuffer()),n=a.createBufferSource(),g=a.createGain();
+    n.buffer=orig;g.gain.value=muteOrig?0:Number($("bg").value);n.connect(g).connect(out);s.nodes.push(n)}catch{}
+  if(music&&opt.music!==false){try{const mb=await a.decodeAudioData(await music.arrayBuffer()),mn=a.createBufferSource(),mg=a.createGain();
+    mn.buffer=mb;mn.loop=true;mg.gain.value=mvol();mn.connect(mg).connect(out);s.nodes.push(mn)}catch{say("Cannot read the music file; continuing without it")}}
+  await v.play();if(session!==s)return;rec?.start(1000);
+  const t0=a.currentTime;s.nodes.forEach(n=>n.start(t0));
+  lines.forEach((l,i)=>{if(!l.buf)return;const n=a.createBufferSource(),next=lines[i+1]?.start??v.duration;
+    n.buffer=l.buf;n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
+    n.connect(out);n.start(t0+l.start);s.nodes.push(n)});
+  await new Promise(done=>{s.done=done;v.onended=halt;if(rec)say(`Exporting with ${muteOrig?"the new voice only":"the new voice + original sound"}... keep this screen open`)});
+  if(!rec)return;
+  const complete=v.ended;await new Promise(f=>{rec.onstop=f;rec.stop()});
+  if(!complete)return say("Export cancelled");
+  const ext=rec.mimeType.includes("mp4")?"mp4":"webm",blob=new Blob(chunks,{type:rec.mimeType});
+  let result;try{result=await saveFile(blob,"dubbed."+ext)}catch(e){result="Could not save: "+e.message}
+  const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download="dubbed."+ext;link.textContent="⬇ Save again";link.style.color="#a5b4fc";
+  $("msg").replaceChildren(document.createTextNode(result+" "),link);
 }
-
-v.addEventListener("play",()=>{
-  if((lines.some(l=>l.buf)||bgmBuf)&&!exporting){
-    playVideoWithNewAudios();
-  }
-});
-
-async function renderCombinedAudioTrack(totalDur){
-  const sr=24000;
-  const len=Math.max(sr,Math.ceil(totalDur*sr));
-  const off=new OfflineAudioContext(1,len,sr);
-  lines.forEach((l,i)=>{
-    if(!l.buf)return;
-    const n=off.createBufferSource();
-    const next=lines[i+1]?.start??totalDur;
-    n.buffer=l.buf;
-    n.playbackRate.value=Math.min(1.15,Math.max(1,l.buf.duration/Math.max(.4,next-l.start)));
-    n.connect(off.destination);
-    n.start(Math.max(0,l.start));
-  });
-  const vol=Number($("bgmVol").value||25)/100;
-  if(bgmBuf&&vol>0){
-    const bg=off.createBufferSource();
-    const g=off.createGain();
-    bg.buffer=bgmBuf;
-    bg.loop=true;
-    g.gain.value=vol;
-    bg.connect(g).connect(off.destination);
-    bg.start(0);
-  }
-  return await off.startRendering();
+$("play").onclick=()=>run(false).catch(e=>say("Error: "+e.message));
+const XQ={high:{h:0,bps:8e6,t:"Original size"},med:{h:720,bps:4e6,t:"Up to 720p"},low:{h:480,bps:2e6,t:"Up to 480p"}};
+let xq=store.get("xq","high"),xf=store.get("xf","mp4");
+const canMp4=()=>typeof MediaRecorder!=="undefined"&&(MediaRecorder.isTypeSupported("video/mp4;codecs=avc1,mp4a.40.2")||MediaRecorder.isTypeSupported("video/mp4"));
+function xopts(){
+  const q=XQ[xq],short=Math.min(v.videoWidth||1,v.videoHeight||1),scale=q.h&&short>q.h?q.h/short:1;
+  return {scale,bps:q.bps,format:xf==="mp4"&&!canMp4()?"webm":xf,music:$("xmusic").checked,blur:$("xblur").checked};
 }
-
-function drawFrameWithBlurs(g,srcVideo,w,h){
-  g.drawImage(srcVideo,0,0,w,h);
-  if(!blurBoxes.length)return;
-  const strength=Number($("blurStrength").value||50);
-  const px=Math.max(4,Math.round((strength/100)*Math.max(w,h)*0.035));
-  for(const b of blurBoxes){
-    const bx=Math.max(0,Math.round(b.x*w));
-    const by=Math.max(0,Math.round(b.y*h));
-    const bw=Math.max(4,Math.min(w-bx,Math.round(b.w*w)));
-    const bh=Math.max(4,Math.min(h-by,Math.round(b.h*h)));
-    g.save();
-    g.beginPath();
-    g.rect(bx,by,bw,bh);
-    g.clip();
-    if(typeof g.filter==="string"){
-      g.filter=`blur(${px}px)`;
-      g.drawImage(srcVideo,-px,-px,w+px*2,h+px*2);
-      g.filter="none";
-    }else{
-      const sw=Math.max(2,Math.round(bw/14)),sh=Math.max(2,Math.round(bh/14));
-      const tmp=document.createElement("canvas");
-      tmp.width=sw;tmp.height=sh;
-      const tg=tmp.getContext("2d");
-      tg.drawImage(srcVideo,bx,by,bw,bh,0,0,sw,sh);
-      g.imageSmoothingEnabled=false;
-      g.drawImage(tmp,0,0,sw,sh,bx,by,bw,bh);
-      g.imageSmoothingEnabled=true;
-    }
-    g.restore();
-  }
+function xdraw(){
+  const o=xopts(),c=$("xprev"),w=v.videoWidth||320,h=v.videoHeight||180,W=Math.round(w*o.scale/2)*2,H=Math.round(h*o.scale/2)*2;
+  c.width=320;c.height=Math.round(320*h/w);const g=c.getContext("2d");
+  if(v.readyState>=2){g.drawImage(v,0,0,c.width,c.height);if(boxes.length&&o.blur)paintBlur(g,v,c.width,c.height,blurPx()*c.width/($("ov").getBoundingClientRect().width||c.width))}
+  const dur=v.duration||0,mb=(o.bps*dur/8+dur*16000)/1048576;
+  $("xinfo").textContent=`${W}×${H} · ${o.format.toUpperCase()} · about ${mb.toFixed(1)} MB · ${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,"0")}`;
+  const need=canPick()&&!folderLabel();
+  $("xfolder").textContent=folderLabel()||(canPick()?"No folder chosen":"Downloads");
+  $("xfn").textContent=need?"Choose a folder before exporting.":canPick()?"":"This browser cannot pick a folder, so the video goes to your Downloads folder.";
+  $("xchoose").hidden=!canPick();$("xgo").disabled=need;
+  $("xqs").textContent=XQ[xq].t;$("xfs").textContent=canMp4()?"":"MP4 is not supported on this phone, so WebM is used.";
+  document.querySelectorAll("#xq button").forEach(b=>b.classList.toggle("main",b.dataset.q===xq));
+  document.querySelectorAll("#xf button").forEach(b=>b.classList.toggle("main",b.dataset.f===(o.format)));
 }
-
-function pickRecorderType(){
-  if(typeof MediaRecorder==="undefined")return "";
-  const types=[
-    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-    "video/mp4;codecs=avc1,mp4a.40.2",
-    "video/mp4",
-    "video/webm;codecs=vp8,opus",
-    "video/webm;codecs=vp9,opus",
-    "video/webm"
-  ];
-  return types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch{return false}})||"";
-}
-
-function blobChunkToBase64(blobPart){
-  return new Promise((res,rej)=>{
-    const r=new FileReader();
-    r.onload=()=>res(String(r.result||"").split(",")[1]||"");
-    r.onerror=()=>rej(new Error("Chunk read failed"));
-    r.readAsDataURL(blobPart);
-  });
-}
-
-function hasChunkedNativeBridge(){
-  return Boolean(
-    window.VoiceDubNative &&
-    typeof window.VoiceDubNative.startSave === "function" &&
-    typeof window.VoiceDubNative.appendChunk === "function" &&
-    typeof window.VoiceDubNative.finishSave === "function"
-  );
-}
-
-$("expCancel").onclick=()=>{
-  exporting=false;
-  if(window.VoiceDubNative && typeof window.VoiceDubNative.abortSave === "function"){
-    try{window.VoiceDubNative.abortSave()}catch{}
-  }
-  halt();
-  closeDlg($("expBox"));
-  say("Export cancelled");
+document.querySelectorAll("#xq button").forEach(b=>b.onclick=()=>{xq=b.dataset.q;store.set("xq",xq);xdraw()});
+document.querySelectorAll("#xf button").forEach(b=>b.onclick=()=>{xf=b.dataset.f;store.set("xf",xf);xdraw()});
+["xmusic","xblur","xorig"].forEach(id=>$(id).onchange=xdraw);
+$("exp").onclick=()=>{
+  if(!lines.some(l=>l.buf))return say("Tap Generate first");
+  halt();$("xorig").checked=!muteOrig;
+  $("xos").textContent="Off: only the new voice is in the video";
+  $("xmusic").checked=!!music;$("xmusic").disabled=!music;$("xms").textContent=music?music.name:"No music chosen (🎵 button)";
+  $("xblur").checked=boxes.length>0;$("xblur").disabled=!boxes.length;$("xbs").textContent=boxes.length?boxes.length+" box(es)":"No blur boxes (▦ button)";
+  v.pause();$("xd").showModal();xdraw();
 };
-
-async function exportVideoFull(){
-  if(!file||!v.src)return say("Pick a video first");
-  if(!lines.some(l=>l.buf)&&!bgmBuf)return say("Tap Generate first");
-  if(typeof MediaRecorder==="undefined")throw new Error("Video export is not supported in this browser");
-
-  halt();
-  exporting=true;
-
-  if(!Number.isFinite(v.duration)||v.duration<=0||!v.videoWidth){
-    await new Promise(f=>{
-      const ok=()=>{v.removeEventListener("loadedmetadata",ok);f()};
-      v.addEventListener("loadedmetadata",ok,{once:true});
-      setTimeout(ok,1500);
-    });
-  }
-
-  const maxLineEnd=lines.reduce((m,l)=>Math.max(m,Number(l.end)||0),0);
-  const totalDur=(Number.isFinite(v.duration)&&v.duration>0)?v.duration:maxLineEnd;
-  if(!totalDur||totalDur<=0)throw new Error("Cannot determine video duration");
-
-  $("expPct").textContent="0%";
-  $("expBar").value=0;
-  $("expInfo").textContent="Rendering audio track...";
-  $("expSave").style.display="none";
-  $("expCancel").textContent="Cancel";
-  openDlg($("expBox"));
-
-  const renderedAudio=await renderCombinedAudioTrack(totalDur);
-  if(!exporting){closeDlg($("expBox"));return;}
-
-  const a=await audio();
-  const dest=a.createMediaStreamDestination();
-  const audioSrc=a.createBufferSource();
-  audioSrc.buffer=renderedAudio;
-  audioSrc.connect(dest);
-
-  v.pause();
-  v.muted=true;
-  v.volume=0;
-  v.currentTime=0;
-  await new Promise(f=>{
-    let done=false;
-    const ok=()=>{if(done)return;done=true;v.removeEventListener("seeked",ok);f()};
-    v.addEventListener("seeked",ok,{once:true});
-    setTimeout(ok,500);
-  });
-
-  const w=v.videoWidth||1280,h=v.videoHeight||720;
-  const canvas=document.createElement("canvas");
-  canvas.width=w;
-  canvas.height=h;
-  const g=canvas.getContext("2d");
-  g.fillStyle="#000";
-  g.fillRect(0,0,w,h);
-
-  const vStream=canvas.captureStream?canvas.captureStream(30):canvas.mozCaptureStream?canvas.mozCaptureStream(30):null;
-  if(!vStream)throw new Error("Canvas recording is not supported in this browser");
-  const videoTrack=vStream.getVideoTracks()[0];
-
-  let rafId=0;
-  const draw=()=>{
-    if(!exporting)return;
-    if(v.readyState>=2){
-      drawFrameWithBlurs(g,v,w,h);
-      if(videoTrack&&typeof videoTrack.requestFrame==="function")videoTrack.requestFrame();
-    }
-    rafId=requestAnimationFrame(draw);
-  };
-  draw();
-
-  const stream=new MediaStream([...vStream.getVideoTracks(),...dest.stream.getAudioTracks()]);
-  const mimeType=pickRecorderType();
-  const rec=new MediaRecorder(stream,mimeType?{mimeType,videoBitsPerSecond:4e6}:{videoBitsPerSecond:4e6});
-
-  const outMime=rec.mimeType||mimeType||"video/mp4";
-  const ext=outMime.includes("mp4")?"mp4":"webm";
-  const origBase=(file?.name||"video").replace(/\.[^.]+$/,"").trim()||"video";
-  const defaultName=`AdminBros dubbed ${origBase}.${ext}`;
-  let rawCustom=String($("preExpName")?.value||"").trim().replace(/[\\/:*?"<>|]/g,"_");
-  if(rawCustom && !/\.(mp4|webm)$/i.test(rawCustom))rawCustom+=`.${ext}`;
-  const filename=rawCustom||defaultName;
-
-  // Stream chunks directly to disk via native Android bridge (unlimited file size, near-zero RAM)
-  const useChunked=hasChunkedNativeBridge();
-  let streamStarted=false;
-  let totalBytes=0;
-  let writeChain=Promise.resolve();
-  const fallbackChunks=[];
-
-  if(useChunked){
-    const startRes=window.VoiceDubNative.startSave(filename, outMime);
-    if(String(startRes).startsWith("ERR:")){
-      throw new Error(String(startRes).slice(4));
-    }
-    streamStarted=true;
-  }
-
-  rec.ondataavailable=e=>{
-    if(!e.data||e.data.size<=0)return;
-    totalBytes+=e.data.size;
-    if(streamStarted){
-      const part=e.data;
-      writeChain=writeChain.then(async()=>{
-        if(!exporting && !streamStarted)return;
-        const b64Part=await blobChunkToBase64(part);
-        if(b64Part){
-          const wRes=window.VoiceDubNative.appendChunk(b64Part);
-          if(String(wRes).startsWith("ERR:")){
-            throw new Error(String(wRes).slice(4));
-          }
-        }
-      });
-    }else{
-      fallbackChunks.push(e.data);
-    }
-  };
-
-  const timer=setInterval(()=>{
-    if(!exporting)return;
-    const cur=v.currentTime||0;
-    const pct=Math.min(99,Math.round((cur/totalDur)*100));
-    const mbNow=(totalBytes/1048576).toFixed(1);
-    $("expPct").textContent=pct+"%";
-    $("expBar").value=pct;
-    $("expInfo").textContent=`Streaming to VoiceDub Studio... ${pct}% (${cur.toFixed(1)}s / ${totalDur.toFixed(1)}s · ${mbNow} MB)`;
-  },250);
-
-  await new Promise((resolve,reject)=>{
-    let settled=false;
-    const finish=()=>{
-      if(settled)return;
-      settled=true;
-      clearInterval(timer);
-      cancelAnimationFrame(rafId);
-      v.onended=null;
-      v.onpause=null;
-      try{audioSrc.stop()}catch{}
-      if(!exporting){
-        stream.getTracks().forEach(t=>t.stop());
-        if(streamStarted){try{window.VoiceDubNative.abortSave()}catch{};streamStarted=false}
-        return reject(new Error("Export cancelled"));
-      }
-      setTimeout(()=>{
-        if(rec.state!=="inactive"){
-          rec.onstop=()=>{
-            stream.getTracks().forEach(t=>t.stop());
-            resolve();
-          };
-          try{rec.requestData()}catch{}
-          try{rec.stop()}catch{stream.getTracks().forEach(t=>t.stop());resolve()}
-        }else{
-          stream.getTracks().forEach(t=>t.stop());
-          resolve();
-        }
-      },400);
-    };
-
-    v.onended=finish;
-    v.onpause=()=>{
-      if(exporting&&!v.ended&&(v.currentTime<(totalDur-0.25))){
-        v.play().catch(()=>{});
-      }
-    };
-
-    // Timeslice 1000ms flushes chunks every second so RAM stays tiny even for multi-GB videos
-    rec.start(1000);
-    audioSrc.start(a.currentTime);
-    v.play().catch(err=>{
-      exporting=false;
-      finish();
-      reject(err);
-    });
-  });
-
-  exporting=false;
-  v.muted=false;
-
-  const mb=(totalBytes/1048576).toFixed(1);
-
-  if(streamStarted){
-    $("expInfo").textContent=`Finalizing ${filename} (${mb} MB)...`;
-    await writeChain;
-    const savedPath=String(window.VoiceDubNative.finishSave()||"");
-    streamStarted=false;
-    if(savedPath.startsWith("ERR:")){
-      closeDlg($("expBox"));
-      throw new Error(savedPath.slice(4));
-    }
-    $("expPct").textContent="100%";
-    $("expBar").value=100;
-    $("expCancel").textContent="Close";
-    $("expSave").style.display="none";
-    $("expInfo").textContent=`Saved to ${savedPath} (${totalDur.toFixed(1)}s · ${mb} MB)`;
-    say(`Saved to ${savedPath} (${mb} MB)`);
-    return;
-  }
-
-  // Fallback for desktop/mobile browser when native chunked bridge is not present
-  if(!fallbackChunks.length){
-    closeDlg($("expBox"));
-    throw new Error("No video data recorded");
-  }
-  const blob=new Blob(fallbackChunks,{type:outMime});
-  const url=URL.createObjectURL(blob);
-  $("expPct").textContent="100%";
-  $("expBar").value=100;
-  $("expCancel").textContent="Close";
-  $("expSave").href=url;
-  $("expSave").download=filename;
-  $("expSave").textContent=`⬇ Download ${filename} (${mb} MB)`;
-  $("expSave").style.display="inline-block";
-  const aDl=document.createElement("a");
-  aDl.href=url;aDl.download=filename;aDl.style.display="none";
-  document.body.appendChild(aDl);aDl.click();
-  setTimeout(()=>{try{aDl.remove()}catch{}},3000);
-  $("expInfo").textContent=`Exported ${filename} (${totalDur.toFixed(1)}s · ${mb} MB)`;
-  say(`Exported ${filename} (${mb} MB)`);
-}
-
-function openPreExportSheet(){
-  if(!enforceLicenseOrGate())return;
-  if(!file||!v.src)return say("Pick a video first");
-  const totalLines=lines.length;
-  const voicedLines=lines.filter(l=>l.buf).length;
-  if(!voicedLines && !bgmBuf)return say("Tap Generate first");
-
-  if(totalLines>0){
-    $("preExpSummary").textContent=`${voicedLines} of ${totalLines} lines have audio. The rest will keep the original soundtrack.`;
-  }else{
-    $("preExpSummary").textContent=bgmBuf
-      ? "Background music track ready to mix with your video."
-      : `${voicedLines} voiced clip(s) ready to export.`;
-  }
-
-  const origBase=(file?.name||"video").replace(/\.[^.]+$/,"").trim()||"video";
-  $("preExpName").value=`AdminBros dubbed ${origBase}.mp4`;
-  $("preExpMuteFlag").textContent=$("autoMute").checked
-    ? "🔇 Original audio muted"
-    : "🔊 Original audio mixed";
-  $("preExpSubFlag").textContent=blurBoxes.length
-    ? `⁘ ${blurBoxes.length} blur box(es) burned in`
-    : "🎬 Video & dubbed audio track";
-
-  openDlg($("preExpSheet"));
-}
-
-$("exp").onclick=openPreExportSheet;
-$("preExpCancel").onclick=()=>closeDlg($("preExpSheet"));
-$("preExpStart").onclick=()=>{
-  closeDlg($("preExpSheet"));
-  task(exportVideoFull).catch(e=>{
-    exporting=false;
-    closeDlg($("expBox"));
-    say("Error: "+e.message);
-  });
-};
-v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>d.classList.toggle("on",lines[i]&&v.currentTime>=lines[i].start&&v.currentTime<lines[i].end))};
-const isCapNative = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
-if(!isCapNative && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")){
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
-}
-if(!isCurrentUserAuthorized().ok){
-  showLicenseGate("Paste your license key and User ID before using VoiceDub Studio.");
-}
+$("xchoose").onclick=chooseFolder;
+$("xcancel").onclick=$("xback").onclick=()=>$("xd").close();
+$("xgo").onclick=()=>{if(canPick()&&!folderLabel())return xdraw();setMute(!$("xorig").checked);const o=xopts();$("xd").close();task(()=>run(true,o))};
+v.onpause=()=>{if(session&&!v.ended)halt()};
+v.ontimeupdate=()=>{[...$("list").children].forEach((d,i)=>d.classList.toggle("on",v.currentTime>=lines[i].start&&v.currentTime<lines[i].end))};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
